@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Confirm Your Identity</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Confirm Your Identity</h1><p>We sent a one-time pass code to your email. Enter it below.</p>
+<div id="boxes"></div>
+<button type="button" id="verify">Verify</button><p id="err" role="alert"></p>
+<script>
+// Six one-digit boxes like Oracle's: each moves focus on to the next box as a digit is typed.
+const words = ["one", "two", "three", "four", "five", "six"];
+for (let i = 0; i < 6; i++) {
+  const b = document.createElement("input");
+  b.type = "text"; b.maxLength = 1; b.required = true; b.autocomplete = "one-time-code"; b.inputMode = "numeric";
+  b.setAttribute("aria-label", "Enter verification code digit " + (i + 1) + " of six.");
+  b.addEventListener("input", () => { if (b.value && b.nextElementSibling) b.nextElementSibling.focus(); });
+  boxes.appendChild(b);
+}
+verify.onclick = () => {
+  const code = [...boxes.querySelectorAll("input")].map((b) => b.value).join("");
+  sessionStorage.codeTyped = code;
+  if (code === "858207") location.href = "step3.html";
+  else err.textContent = "That code is not right.";
+};
+</script>
+</body></html>

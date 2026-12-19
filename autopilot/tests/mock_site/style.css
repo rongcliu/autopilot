@@ -1,0 +1,7 @@
+body{font:15px system-ui,sans-serif;max-width:720px;margin:30px auto;color:#111}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input[type=text],input[type=email],input[type=tel],input[type=password],select,textarea{width:100%;padding:7px;box-sizing:border-box}
+textarea{height:90px}
+.err{color:#b91c1c;margin:10px 0}
+button{padding:9px 18px;margin-top:18px;margin-right:8px}
+.req{color:#b91c1c}

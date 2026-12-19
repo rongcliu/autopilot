@@ -1,0 +1,142 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Workday - My Information</title><link rel="stylesheet" href="style.css">
+<style>
+.sec{position:relative;display:inline-block;width:60px}
+.sec input{width:60px}
+/* Workday draws the MM / YYYY display over the spin-button input, so it takes the pointer (Broadridge, 2026-12-13) */
+.sec [data-automation-id$="-display"]{position:absolute;inset:0;background:#fff;padding:2px}
+[role=listbox].pop{border:1px solid #999;padding:4px;max-height:160px;overflow:auto}
+</style></head><body>
+<!-- Field names, ids and widget markup as captured live on Workday (Broadridge / S&P Global / NVIDIA, 2026-12-13):
+     data-fkit-id names, list buttons (aria-haspopup=listbox), prompts (multiSelectContainer, promptOption, selectedItem),
+     month/year spin buttons with display divs. The small script below only stands in for Workday's own React code:
+     the list buttons open [role=option] rows, the prompt answers its first Enter with the alphabetical list and the
+     second with search results that arrive a few rows at a time, and the date sections take typed digits. -->
+<h2>My Information</h2>
+<div data-automation-id="formField-candidateIsPreviousWorker" data-fkit-id="previousWorker--candidateIsPreviousWorker"><fieldset><legend><label id="radio-label1"><span>Have you ever worked for Acme Analytics as an employee?<abbr aria-hidden="true">*</abbr></span></label></legend>
+<div name="candidateIsPreviousWorker" aria-labelledby="radio-label1" id="previousWorker--candidateIsPreviousWorker" aria-required="true">
+<input id="pw1" name="candidateIsPreviousWorker" type="radio" value="true"><label for="pw1">Yes</label>
+<input id="pw2" name="candidateIsPreviousWorker" type="radio" value="false"><label for="pw2">No</label></div></fieldset></div>
+
+<div data-automation-id="formField-country" data-fkit-id="country--country"><label for="country--country"><span>Country<abbr aria-hidden="true">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" name="country" id="country--country" data-options="United States of America|Canada">United States of America</button></div></div>
+
+<div data-automation-id="formField-legalName--firstName" data-fkit-id="name--legalName--firstName"><label for="name--legalName--firstName"><span>First Name<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="name--legalName--firstName" name="legalName--firstName" aria-required="true" value=""></div>
+<div data-automation-id="formField-legalName--lastName" data-fkit-id="name--legalName--lastName"><label for="name--legalName--lastName"><span>Last Name<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="name--legalName--lastName" name="legalName--lastName" aria-required="true" value=""></div>
+<div data-automation-id="formField-addressLine1" data-fkit-id="address--addressLine1"><label for="address--addressLine1">Address Line 1</label>
+<input type="text" id="address--addressLine1" name="addressLine1" value=""></div>
+<div data-automation-id="formField-city" data-fkit-id="address--city"><label for="address--city">City</label>
+<input type="text" id="address--city" name="city" value=""></div>
+<div data-automation-id="formField-countryRegion" data-fkit-id="address--countryRegion"><label for="address--countryRegion">State</label>
+<div><button aria-haspopup="listbox" type="button" value="" aria-label="State Select One" name="countryRegion" id="address--countryRegion" data-options="New York|New Jersey|New Mexico">Select One</button></div></div>
+<div data-automation-id="formField-postalCode" data-fkit-id="address--postalCode"><label for="address--postalCode">Postal Code</label>
+<input type="text" id="address--postalCode" name="postalCode" value=""></div>
+<div data-automation-id="formField-phoneType" data-fkit-id="phoneNumber--phoneType"><label for="phoneNumber--phoneType"><span>Phone Device Type<abbr aria-hidden="true">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" value="" name="phoneType" id="phoneNumber--phoneType" data-options="Landline|Mobile|Telephone">Select One</button></div></div>
+<div data-automation-id="formField-countryPhoneCode" data-fkit-id="phoneNumber--countryPhoneCode"><label for="phoneNumber--countryPhoneCode"><span>Country Phone Code<abbr aria-hidden="true">*</abbr></span></label>
+<div data-automation-id="multiSelectContainer" data-uxi-widget-type="multiselect" data-search="United States of America (+1)|United States Minor Outlying Islands (+1)"><ul role="listbox" data-automation-id="selectedItemList"></ul>
+<input placeholder="Search" data-uxi-widget-type="selectinput" id="phoneNumber--countryPhoneCode" aria-required="true" value=""></div></div>
+<div data-automation-id="formField-phoneNumber" data-fkit-id="phoneNumber--phoneNumber"><label for="phoneNumber--phoneNumber"><span>Phone Number<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="phoneNumber--phoneNumber" name="phoneNumber" aria-required="true" value=""></div>
+<div data-automation-id="formField-source" data-fkit-id="source--source"><label for="source--source"><span>How Did You Hear About Us?<abbr aria-hidden="true">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" name="source" id="source--source" data-options="Indeed|Linkedin|Company Website">Select One</button></div></div>
+
+<h2>Work Experience</h2>
+<div data-fkit-id="workExperience-24--null">
+<div data-automation-id="formField-jobTitle" data-fkit-id="workExperience-24--jobTitle"><label for="workExperience-24--jobTitle"><span>Job Title<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="workExperience-24--jobTitle" name="jobTitle" aria-required="true" value=""></div>
+<div data-automation-id="formField-companyName" data-fkit-id="workExperience-24--companyName"><label for="workExperience-24--companyName"><span>Company<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="workExperience-24--companyName" name="companyName" aria-required="true" value=""></div>
+<div data-automation-id="formField-location" data-fkit-id="workExperience-24--location"><label for="workExperience-24--location">Location</label>
+<input type="text" id="workExperience-24--location" name="location" value=""></div>
+<div data-automation-id="formField-currentlyWorkHere" data-fkit-id="workExperience-24--currentlyWorkHere"><label for="workExperience-24--currentlyWorkHere">I currently work here</label>
+<input id="workExperience-24--currentlyWorkHere" type="checkbox" name="currentlyWorkHere"></div>
+<!-- the year left at 2009 by an earlier try, as seen live -->
+<div data-automation-id="formField-startDate" data-fkit-id="workExperience-24--startDate"><fieldset><legend><label><span>From<abbr aria-hidden="true">*</abbr></span></label></legend>
+<div aria-hidden="true" id="hiddenDateValueId-workExperience-24--startDate">current value is MM/2009</div>
+<div id="workExperience-24--startDate" role="group" data-automation-id="dateInputWrapper">
+<span class="sec"><div aria-hidden="true" data-automation-id="dateSectionMonth-display">MM</div><input role="spinbutton" aria-label="Month" data-automation-id="dateSectionMonth-input" value=""></span>/
+<span class="sec"><div aria-hidden="true" data-automation-id="dateSectionYear-display">2009</div><input role="spinbutton" aria-label="Year" data-automation-id="dateSectionYear-input" value="2009"></span>
+</div></fieldset></div>
+<div data-automation-id="formField-roleDescription" data-fkit-id="workExperience-24--roleDescription"><label for="workExperience-24--roleDescription">Role Description</label>
+<textarea id="workExperience-24--roleDescription" name="roleDescription"></textarea></div>
+</div>
+
+<h2>Education</h2>
+<div data-fkit-id="education-84--null">
+<div data-automation-id="formField-schoolName" data-fkit-id="education-84--schoolName"><label for="education-84--schoolName"><span>School or University<abbr aria-hidden="true">*</abbr></span></label>
+<input type="text" id="education-84--schoolName" name="schoolName" aria-required="true" value=""></div>
+<div data-automation-id="formField-degree" data-fkit-id="education-84--degree"><label for="education-84--degree"><span>Degree<abbr aria-hidden="true">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" name="degree" id="education-84--degree" data-options="Associate|Post-Bachelor's Degree|B.S.|Masters">Select One</button></div></div>
+<div data-automation-id="formField-fieldOfStudy" data-fkit-id="education-84--fieldOfStudy"><label for="education-84--fieldOfStudy">Field of Study</label>
+<div data-automation-id="multiSelectContainer" data-uxi-widget-type="multiselect" data-search="APPLIED FINANCE|BUSINESS FINANCE|FINANCE|FINANCE &amp; ACCOUNTING"><ul role="listbox" data-automation-id="selectedItemList"></ul>
+<input placeholder="Search" data-uxi-widget-type="selectinput" id="education-84--fieldOfStudy" value=""></div></div>
+<div data-automation-id="formField-gradeAverage" data-fkit-id="education-84--gradeAverage"><label for="education-84--gradeAverage">Overall Result (GPA)</label>
+<input type="text" id="education-84--gradeAverage" name="gradeAverage" value=""></div>
+</div>
+<button type="button" id="next">Save and Continue</button>
+<script>
+// list buttons
+document.querySelectorAll("button[aria-haspopup=listbox]").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".pop").forEach((p) => p.remove());
+    const ul = document.createElement("ul"); ul.setAttribute("role", "listbox"); ul.className = "pop";
+    for (const t of b.dataset.options.split("|")) {
+      const li = document.createElement("li"); li.setAttribute("role", "option"); li.innerHTML = "<div>" + t + "</div>";
+      li.onclick = () => { b.textContent = t; b.value = t; ul.remove(); };
+      ul.appendChild(li);
+    }
+    b.after(ul);
+  });
+});
+// prompts: the first Enter brings the alphabetical list, the second the search, a few rows at a time
+const ALPHA = ["ACCOUNTING", "ACTUARIAL SCIENCE", "ADMINISTRATION", "ADVERTISING"];
+document.querySelectorAll("[data-automation-id=multiSelectContainer]").forEach((c) => {
+  const input = c.querySelector("input"), chips = c.querySelector("[data-automation-id=selectedItemList]");
+  let enters = 0;
+  const show = (rows, slow) => {
+    c.querySelectorAll(".pop").forEach((p) => p.remove());
+    const ul = document.createElement("ul"); ul.setAttribute("role", "listbox"); ul.className = "pop"; c.appendChild(ul);
+    rows.forEach((t, i) => setTimeout(() => {
+      const li = document.createElement("li"); li.setAttribute("data-automation-id", "promptOption"); li.textContent = t;
+      li.onclick = () => { chips.innerHTML = '<li data-automation-id="selectedItem">' + t + "</li>"; ul.remove(); input.value = ""; };
+      ul.appendChild(li);
+    }, slow ? 150 * i : 0));
+  };
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    enters++;
+    if (enters === 1) show(ALPHA, false);
+    else show(c.dataset.search.split("|").filter((t) => t.toLowerCase().includes(input.value.toLowerCase().split(" ")[0])), true);
+  });
+});
+// date sections: digits typed into a section show in its display
+document.querySelectorAll("[data-automation-id$='-input'][role=spinbutton]").forEach((i) => {
+  const d = i.parentElement.querySelector("[data-automation-id$='-display']");
+  const max = i.getAttribute("aria-label") === "Month" ? 2 : 4;
+  i.addEventListener("keydown", (e) => {
+    if (e.key === "Backspace") { i.value = i.value.slice(0, -1); }
+    else if (/^\d$/.test(e.key)) { i.value = (i.value.length >= max ? "" : i.value) + e.key; }
+    else return;
+    e.preventDefault();
+    d.textContent = i.value || (max === 2 ? "MM" : "YYYY");
+  });
+});
+next.onclick = () => {
+  const v = (id) => document.getElementById(id);
+  const chip = (id) => (v(id).closest("[data-automation-id=multiSelectContainer]").querySelector("[data-automation-id=selectedItem]") || {}).textContent || "";
+  const disp = (sel) => document.querySelector("[data-fkit-id='workExperience-24--startDate'] [data-automation-id=" + sel + "]").textContent;
+  sessionStorage.wd = JSON.stringify({
+    previousWorker: (document.querySelector("input[name=candidateIsPreviousWorker]:checked") || {}).value || "",
+    first: v("name--legalName--firstName").value, state: v("address--countryRegion").textContent,
+    phoneType: v("phoneNumber--phoneType").textContent, phoneCode: chip("phoneNumber--countryPhoneCode"),
+    source: v("source--source").textContent, title: v("workExperience-24--jobTitle").value,
+    current: v("workExperience-24--currentlyWorkHere").checked,
+    start: disp("dateSectionMonth-display") + "/" + disp("dateSectionYear-display"),
+    degree: v("education-84--degree").textContent, major: chip("education-84--fieldOfStudy"),
+  });
+  location.href = "step3.html";
+};
+</script>
+</body></html>

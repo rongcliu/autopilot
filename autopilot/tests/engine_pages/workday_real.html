@@ -1,0 +1,134 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday-real test</title>
+<!-- Behaves like a live Workday "My Information" page (2026-11-19 run):
+     - dropdown buttons have no aria-controls; the list is added to <body> when opened and removed when closed;
+     - the State list only renders the rows in view (virtual scrolling);
+     - "How Did You Hear About Us?" and "Country Phone Code" are prompts: a search box whose picks become chips
+       (data-automation-id=selectedItem) that themselves hold a promptOption; the search runs on Enter and the box
+       clears on blur. "LinkedIn" sits under the "Social Media" category. -->
+<style>
+  body{font:14px system-ui;max-width:640px;margin:20px auto}
+  .fld{margin:12px 0} [role=option]{padding:4px 8px;cursor:pointer;height:24px;box-sizing:border-box}
+  .pop{position:absolute;background:#fff;border:1px solid #888;width:300px;z-index:10}
+  .scroll{max-height:144px;overflow-y:auto}
+  [data-automation-id=selectedItem]{display:inline-block;background:#eef;border-radius:10px;padding:2px 8px;margin:2px}
+</style>
+<h3>My Information</h3>
+
+<div class="fld" data-automation-id="formField-source">
+  <label for="hear">How Did You Hear About Us?<abbr>*</abbr></label>
+  <div data-automation-id="multiSelectContainer" id="c-hear">
+    <ul data-automation-id="selectedItemList" id="pills-hear"></ul>
+    <input id="hear" data-uxi-widget-type="selectinput" data-automation-id="searchBox" placeholder="Search">
+    <span data-automation-id="promptIcon">≡</span>
+  </div>
+</div>
+
+<div class="fld"><label id="lblCountry">Country<abbr>*</abbr></label>
+  <button type="button" id="b-country" aria-haspopup="listbox" aria-label="Country United States of America Required">United States of America</button></div>
+<div class="fld"><label for="w1">First Name<abbr>*</abbr></label><input id="w1" data-automation-id="legalNameSection_firstName"></div>
+<!-- iHeartMedia 2026-12-01: ids like these ("legalName", "schoolName") contain "lname" and got "Rivera". -->
+<div class="fld"><label for="name--legalName--middleName">Middle Name</label><input id="name--legalName--middleName" name="legalName--middleName"></div>
+<div class="fld"><label for="education-4--schoolName">School or University<abbr>*</abbr></label><input id="education-4--schoolName" name="schoolName" aria-required="true"></div>
+<div class="fld"><label for="w2">Last Name<abbr>*</abbr></label><input id="w2" data-automation-id="legalNameSection_lastName"></div>
+<div class="fld"><label for="w3">Address Line 1<abbr>*</abbr></label><input id="w3" data-automation-id="addressSection_addressLine1"></div>
+<div class="fld"><label for="w4">City<abbr>*</abbr></label><input id="w4" data-automation-id="addressSection_city"></div>
+<div class="fld"><label id="lblState">State<abbr>*</abbr></label>
+  <button type="button" id="b-state" aria-haspopup="listbox" aria-label="State Select One Required">Select One</button></div>
+<div class="fld"><label for="w5">Postal Code<abbr>*</abbr></label><input id="w5" data-automation-id="addressSection_postalCode"></div>
+
+<h4>Phone</h4>
+<div class="fld"><label id="lblType">Phone Device Type<abbr>*</abbr></label>
+  <button type="button" id="b-type" aria-haspopup="listbox" aria-label="Phone Device Type Select One Required">Select One</button></div>
+<div class="fld" data-automation-id="formField-countryPhoneCode">
+  <label for="code">Country Phone Code<abbr>*</abbr></label>
+  <div data-automation-id="multiSelectContainer" id="c-code">
+    <ul data-automation-id="selectedItemList" id="pills-code"><li data-automation-id="selectedItem"><div data-automation-id="promptOption" role="option">United States of America (+1)</div></li></ul>
+    <input id="code" data-uxi-widget-type="selectinput" data-automation-id="searchBox" placeholder="Search">
+    <span data-automation-id="promptIcon">≡</span>
+  </div>
+</div>
+<div class="fld"><label for="w6">Phone Number<abbr>*</abbr></label><input id="w6" data-automation-id="phone-number"></div>
+
+<h4>Application Questions</h4>
+<div class="fld"><label id="lblRight">Do you have the legal right to work in the United States without sponsorship?<abbr>*</abbr></label>
+  <button type="button" id="b-right" aria-haspopup="listbox" aria-label="Do you have the legal right to work in the United States without sponsorship? Select One Required">Select One</button></div>
+<div class="fld"><label id="lblIntern">Do you have the legal right to complete a paid internship in the US without the need for any form of visa sponsorship?<abbr>*</abbr></label>
+  <button type="button" id="b-intern" aria-haspopup="listbox" aria-label="Do you have the legal right to complete a paid internship in the US without the need for any form of visa sponsorship? Select One Required">Select One</button></div>
+<div class="fld"><label id="lblSpon">Will you now or in the future require visa sponsorship?<abbr>*</abbr></label>
+  <button type="button" id="b-spon" aria-haspopup="listbox" aria-label="Will you now or in the future require visa sponsorship? Select One Required">Select One</button></div>
+
+<script>
+const STATES = ["Alabama","Alaska","American Samoa","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","District of Columbia","Florida","Georgia","Guam","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Puerto Rico","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+const ROW = 24;
+let open = null; // {button|input, el}
+function closeOpen() { if (open) { open.el.remove(); open = null; } }
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeOpen(); }, true);
+
+// A dropdown button: list appended to body, virtual rows for long lists, removed on pick.
+function dropdown(btn, items) {
+  btn.addEventListener("click", () => {
+    if (open && open.owner === btn) return closeOpen();
+    closeOpen();
+    const pop = document.createElement("div");
+    pop.className = "pop"; pop.setAttribute("data-automation-id", "activeListContainer");
+    const r = btn.getBoundingClientRect(); pop.style.left = r.left + scrollX + "px"; pop.style.top = r.bottom + scrollY + "px";
+    const sc = document.createElement("div"); sc.className = "scroll";
+    const lb = document.createElement("ul"); lb.setAttribute("role", "listbox"); lb.style.cssText = "margin:0;padding:0;list-style:none;position:relative;height:" + items.length * ROW + "px";
+    sc.appendChild(lb); pop.appendChild(sc); document.body.appendChild(pop);
+    const render = () => { // only the rows in view, like Workday
+      const first = Math.floor(sc.scrollTop / ROW), last = Math.min(items.length, first + 7);
+      lb.replaceChildren(...items.slice(first, last).map((t, i) => {
+        const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = t;
+        li.style.cssText = "position:absolute;left:0;right:0;top:" + (first + i) * ROW + "px";
+        return li;
+      }));
+    };
+    sc.addEventListener("scroll", render); render();
+    lb.addEventListener("click", (e) => { const o = e.target.closest("[role=option]"); if (o && o.textContent !== "Select One") { btn.textContent = o.textContent; closeOpen(); } });
+    open = { owner: btn, el: pop };
+  });
+}
+dropdown(document.getElementById("b-state"), ["Select One", ...STATES]);
+dropdown(document.getElementById("b-type"), ["Select One", "Business Fax", "Business Landline Phone", "Business Mobile Phone", "Personal Landline Phone", "Personal Mobile Phone"]);
+dropdown(document.getElementById("b-country"), ["Canada", "United States of America"]);
+dropdown(document.getElementById("b-right"), ["Select One", "Yes", "No"]);
+dropdown(document.getElementById("b-spon"), ["Select One", "Yes", "No"]);
+dropdown(document.getElementById("b-intern"), ["Select One", "Yes", "No"]);
+
+// A prompt: search runs on Enter, the box clears on blur, a pick becomes a chip. Categories open a sub-list.
+function prompt(input, pillsEl, tree) {
+  const show = (items, path) => {
+    closeOpen();
+    const pop = document.createElement("div"); pop.className = "pop";
+    const r = input.getBoundingClientRect(); pop.style.left = r.left + scrollX + "px"; pop.style.top = r.bottom + scrollY + "px";
+    const lb = document.createElement("div"); lb.setAttribute("role", "listbox");
+    for (const it of items) {
+      const o = document.createElement("div"); o.setAttribute("role", "option"); o.setAttribute("data-automation-id", "promptOption");
+      o.textContent = it.label; o.onclick = () => {
+        if (it.children) return show(it.children);
+        const li = document.createElement("li"); li.setAttribute("data-automation-id", "selectedItem");
+        li.innerHTML = '<div data-automation-id="promptOption" role="option"></div>'; li.firstChild.textContent = it.label;
+        pillsEl.appendChild(li); input.value = ""; closeOpen();
+      };
+      lb.appendChild(o);
+    }
+    pop.appendChild(lb); document.body.appendChild(pop); open = { owner: input, el: pop };
+  };
+  input.addEventListener("click", () => show(tree));
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const q = input.value.toLowerCase(), hits = [];
+    const walk = (xs) => xs.forEach((x) => (x.children ? walk(x.children) : x.label.toLowerCase().includes(q) && hits.push(x)));
+    walk(tree); show(hits);
+  });
+  input.addEventListener("blur", () => { input.value = ""; });
+}
+prompt(document.getElementById("hear"), document.getElementById("pills-hear"), [
+  { label: "Job Board", children: [{ label: "Indeed" }, { label: "Handshake" }] },
+  { label: "Social Media", children: [{ label: "LinkedIn" }, { label: "Instagram" }] },
+  { label: "Company Website" }, { label: "Referral" },
+]);
+prompt(document.getElementById("code"), document.getElementById("pills-code"), [{ label: "Canada (+1)" }, { label: "United States of America (+1)" }]);
+</script>

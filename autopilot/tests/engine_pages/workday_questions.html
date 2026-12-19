@@ -1,0 +1,82 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday application questions</title>
+<style>body{font:14px system-ui} fieldset{margin:8px} [role=option]{display:block}</style>
+<script type="application/ld+json">
+{"@type":"JobPosting","title":"Finance Intern","hiringOrganization":{"name":"Zoetis"}}
+</script>
+<form id="questions"></form>
+<script>
+const form = document.getElementById("questions");
+const mode = new URLSearchParams(location.search).get("case");
+function field(id, question, control, source = "legend") {
+  const area = document.createElement("div");
+  area.dataset.automationId = "formField-" + id;
+  area.innerHTML = `<label for="${id}">${source === "legend" && id === "prior" ? "*" : ""}</label>
+    <fieldset>
+      ${source === "legend" ? `<legend><div data-automation-id="richText"><p>${question}</p></div></legend>` : ""}
+      ${source === "rich" ? `<div data-automation-id="richText"><p>${question}</p></div>` : ""}
+      ${source === "aria" ? `<span id="label-${id}">${question}</span>` : ""}
+      ${control}
+    </fieldset>`;
+  form.appendChild(area);
+  return document.getElementById(id);
+}
+function choice(id, q, options = ["No", "Yes"], source) {
+  const button = field(id, q, `<button type="button" id="${id}" aria-haspopup="listbox" aria-label="Select One Required"
+    aria-controls="menu-${id}" aria-expanded="false">Select One</button>`, source);
+  const close = () => {
+    document.getElementById("menu-" + id)?.remove();
+    button.setAttribute("aria-expanded", "false");
+  };
+  button.onclick = () => {
+    if (document.getElementById("menu-" + id)) return close();
+    const list = document.createElement("div");
+    list.id = "menu-" + id;
+    list.setAttribute("role", "listbox");
+    for (const label of options) {
+      const option = document.createElement("span");
+      option.setAttribute("role", "option");
+      option.textContent = label;
+      option.onclick = () => { button.textContent = label; close(); };
+      list.appendChild(option);
+    }
+    button.after(list);
+    button.setAttribute("aria-expanded", "true");
+  };
+  button.onkeydown = (e) => { if (e.key === "Escape") close(); };
+  return button;
+}
+const text = (id, q, attrs = "", src = "legend") => field(id, q, `<textarea id="${id}" ${attrs}></textarea>`, src);
+if (!mode) {
+  choice("work", "Are you authorized to work in the United States?");
+  choice("visa", "Will you require sponsorship of a work Visa from Zoetis now or in the future?");
+  text("visaDetail", "If yes, please specify the visa type.", "required");
+  choice("prior", "Have you ever been employed by, performed services or interned at Zoetis?");
+  text("priorDetail", "If you answered Yes, please give your former position.");
+  choice("relatives", "Do you have relatives employed by Zoetis?", undefined, "rich");
+  choice("contract", "Are you subject to a restrictive contract?");
+  choice("conflict", "Do you have a conflict of interest?");
+  choice("government", "Are you currently a government employee?");
+  text("governmentDetail", "If yes, please provide the name of the government employee.");
+  text("current", "What is your current or most recent base salary?");
+  text("bonus", "What was your previous bonus target?");
+  text("equity", "What equity did you receive?");
+  text("desired", "What is your desired annual pay? Required *");
+  text("expected", "What is your expected base salary?", 'aria-labelledby="label-expected"', "aria");
+} else if (mode === "hourly") {
+  form.before(Object.assign(document.createElement("p"), {textContent: "Posted rate: $25 - $30 per hour"}));
+  text("desired", "What is your desired annual pay?");
+} else {
+  choice("prior", "Have you ever been employed by Zoetis?");
+  text("bio", "What would you bring to this role?", "maxlength=80 required");
+  choice("schedule", "Which schedule can you work?", ["Regular daytime hours", "Night shift"]);
+  if (mode !== "kept") {
+    text("current", "What is your current base salary?");
+    text("ssn", "Social Security Number", "required");
+    choice("identity", "Gender identity", ["Decline to answer"]);
+    text("esign", "Acknowledgment", 'name="application-signature"');
+    field("pw", "Password", '<input type="password" id="pw">');
+  }
+}
+</script>

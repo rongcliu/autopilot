@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Work history edge cases</title>
+<!-- Regression page: Simplify already put Summit Resale in entry 1 (out of resume order), the current-job box
+     hides that entry's end date, end dates are required, there is an Add button, and a required cover letter. -->
+<style>body{font:14px system-ui;max-width:700px;margin:20px auto} label,legend{display:block;margin-top:6px} .entry{border:1px solid #ccc;padding:8px;margin:8px 0} .gone{display:none}</style>
+
+<div id="work-section">
+  <h3>Work Experience</h3>
+  <div id="work-list"></div>
+  <button type="button" id="add">Add Another</button>
+</div>
+
+<h3>Documents</h3>
+<label for="f-resume">Resume *</label><input type="file" id="f-resume" required>
+<label for="f-cover">Cover Letter *</label><input type="file" id="f-cover" required>
+<label for="f-trans">Unofficial Transcript</label><input type="file" id="f-trans">
+<button type="button" id="next">Submit Application</button>
+
+<script>
+  let n = 0;
+  function addEntry(pre) {
+    n++;
+    const i = n, d = document.createElement("div"); d.className = "entry";
+    d.innerHTML = `<label for="jt${i}">Job Title*</label><input id="jt${i}" required>
+      <label for="co${i}">Company*</label><input id="co${i}" required>
+      <label><input type="checkbox" id="cur${i}"> I currently work here</label>
+      <fieldset><legend>From*</legend><input id="fm${i}" placeholder="MM" aria-label="Month" required><input id="fy${i}" placeholder="YYYY" aria-label="Year" required></fieldset>
+      <fieldset id="end${i}"><legend>To*</legend><input id="tm${i}" placeholder="MM" aria-label="Month" required><input id="ty${i}" placeholder="YYYY" aria-label="Year" required></fieldset>
+      <label for="ds${i}">Role Description</label><textarea id="ds${i}"></textarea>`;
+    document.getElementById("work-list").appendChild(d);
+    // Like Workday: ticking "currently work here" removes the end date.
+    d.querySelector("#cur" + i).addEventListener("change", (e) => d.querySelector("#end" + i).classList.toggle("gone", e.target.checked));
+    d.querySelector("#cur" + i).addEventListener("click", (e) => d.querySelector("#end" + i).classList.toggle("gone", e.target.checked));
+    if (pre) { d.querySelector("#jt" + i).value = pre.title; d.querySelector("#co" + i).value = pre.company; }
+  }
+  addEntry({ title: "Founder and Operator", company: "Summit Resale LLC" }); // filled by Simplify, out of order
+  addEntry(null);
+  document.getElementById("add").addEventListener("click", () => addEntry(null));
+  window.__nextClicked = false;
+  document.getElementById("next").addEventListener("click", () => { window.__nextClicked = true; });
+</script>

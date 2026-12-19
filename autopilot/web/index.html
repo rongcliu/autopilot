@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="autopilot-token" content="__APPLY_TOKEN__">
+  <title>AutoPilot</title>
+  <link rel="icon" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ============ sidebar: the tracker ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Application tracker">
+    <header class="side-head pywebview-drag-region">
+      <span class="side-title pywebview-drag-region">Tracker</span>
+      <div class="side-tools">
+        <button class="icon-btn" id="searchToggle" title="Search the tracker (/)" aria-label="Search"><svg><use href="#i-search"/></svg></button>
+        <button class="icon-btn" id="sortToggle" title="Newest first" aria-label="Change order"><svg><use href="#i-sort"/></svg></button>
+        <button class="icon-btn" id="sideClose" title="Hide sidebar (Ctrl+B)" aria-label="Hide sidebar"><svg><use href="#i-panel"/></svg></button>
+      </div>
+    </header>
+    <div class="side-search" id="sideSearchWrap" hidden>
+      <input id="sideSearch" type="search" placeholder="Filter by company, role, person" autocomplete="off">
+    </div>
+    <div class="side-body" id="sideBody"></div>
+    <div class="side-body" id="sideResume" hidden></div>
+    <div class="side-body sp-panel" id="sidePanel" hidden></div>
+    <footer class="side-foot">
+      <details class="legend"><summary>Status colors</summary><div id="statusLegend"></div></details>
+      <button class="side-row trash-row" id="trashBtn"><svg><use href="#i-trash"/></svg><span>Trash</span><span class="count" id="trashCount"></span></button>
+    </footer>
+  </aside>
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize the tracker"
+       title="Drag to resize. Double-click to reset." tabindex="0"></div>
+
+  <!-- ============ main panel ============ -->
+  <main class="main">
+    <nav class="tabbar pywebview-drag-region" aria-label="Views">
+      <button class="icon-btn" id="sideOpen" title="Show or hide the tracker (Ctrl+B)" aria-label="Toggle sidebar"><svg><use href="#i-panel"/></svg></button>
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab-today" data-tab="today" aria-controls="view-today" title="Ctrl+1: what needs you (stays here while applications fill)">
+          <i class="tab-pre">~/</i><span class="tab-label">today</span><b class="tab-count" id="todayCount"></b>
+        </button>
+        <button class="tab" role="tab" id="tab-apply" data-tab="apply" aria-controls="view-apply" title="Ctrl+2">
+          <span class="tab-dot" id="applyDot"></span><i class="tab-pre">~/</i><span class="tab-label">apply</span>
+        </button>
+        <button class="tab" role="tab" id="tab-resume" data-tab="resume" aria-controls="view-resume" title="Ctrl+3: edit your resume as LaTeX, built with Tectonic"><i class="tab-pre">~/</i><span class="tab-label">resume</span></button>
+        <button class="tab" role="tab" id="tab-jobs" data-tab="jobs" aria-controls="view-jobs" title="Ctrl+4: job search and paid jobs">
+          <i class="tab-pre">~/</i><span class="tab-label">jobs</span><b class="tab-count" id="jobsCount"></b>
+        </button>
+        <button class="tab" role="tab" id="tab-recruiting" data-tab="recruiting" aria-controls="view-recruiting" title="Ctrl+5"><i class="tab-pre">~/</i><span class="tab-label">recruiting</span></button>
+        <button class="tab" role="tab" id="tab-stats" data-tab="stats" aria-controls="view-stats" title="Ctrl+6"><i class="tab-pre">~/</i><span class="tab-label">stats</span></button>
+      </div>
+      <div class="drag-fill pywebview-drag-region"></div>
+      <div class="tab-tools">
+        <span class="claude-pill" id="claudePill" title=""><i></i><span>Claude</span></span>
+        <button class="palette-btn" id="paletteBtn" title="Jump to anything (Ctrl+K)" aria-label="Jump to anything"><svg><use href="#i-search"/></svg><span>Search</span><kbd>Ctrl+K</kbd></button>
+        <button class="icon-btn" id="pingBtn" title="Ping me when a run needs me" aria-label="Ping me when a run needs me" aria-pressed="true"><svg><use href="#i-bell"/></svg></button>
+        <button class="icon-btn has-badge" id="answersBtn" title="Saved answers" aria-label="Saved answers"><svg><use href="#i-key"/></svg><b id="reviewBadge" hidden></b></button>
+        <button class="icon-btn" id="historyBtn" title="Run history" aria-label="Run history"><svg><use href="#i-clock"/></svg></button>
+        <button class="icon-btn" id="profileBtn" title="Profile" aria-label="Profile"><svg><use href="#i-user"/></svg></button>
+        <button class="icon-btn" id="keysBtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg><use href="#i-help"/></svg></button>
+        <button class="icon-btn" id="viewBtn" title="Zoom and transparency (Ctrl+= / Ctrl+-)" aria-label="Zoom and transparency" aria-haspopup="dialog"><svg><use href="#i-zoom"/></svg></button>
+      </div>
+      <div class="win-ctrls" id="winCtrls" hidden>
+        <button class="win-btn" id="winMin" title="Minimize" aria-label="Minimize"><svg><use href="#i-min"/></svg></button>
+        <button class="win-btn close" id="winClose" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </nav>
+
+    <!-- ---- tab 1: the application workflow ---- -->
+    <section class="view" id="view-apply" role="tabpanel" aria-labelledby="tab-apply">
+      <div class="blocks" id="blocks" aria-live="polite"></div>
+      <div class="batch" id="batch" aria-label="Queue" hidden></div>
+      <div class="composer" id="composer">
+        <div class="composer-meta">
+          <span class="path">~/apply</span>
+          <span class="meta-chip" id="runState">idle</span>
+          <span class="stats" id="stats"></span>
+        </div>
+        <div class="composer-row">
+          <span class="prompt">&gt;</span>
+          <input id="linkInput" class="link-input" type="url" spellcheck="false" autocomplete="off"
+                 placeholder="Paste an application link and press Enter">
+          <label class="toggle" title="Look only: fill nothing, create no accounts, ask no AI">
+            <input type="checkbox" id="dryRun"><span class="track"></span><span>Dry run</span>
+          </label>
+          <button class="btn has-badge" id="queueBtn" title="Queue this link instead of filling it now (Shift+Enter). Paste several links at once to queue them all.">
+            <svg><use href="#i-queue"/></svg>Queue<b id="queueCount"></b></button>
+          <button class="btn primary" id="goBtn"><span id="goLabel">Fill application</span><kbd id="goKey">Enter</kbd></button>
+          <button class="btn danger" id="stopBtn" title="Stop this application. Shift+click: stop it and delete it in one go (moves it to Trash)" disabled>Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-recruiting" role="tabpanel" aria-labelledby="tab-recruiting" hidden>
+      <div class="blocks">
+        <section class="block">
+          <div class="block-meta">~/recruiting</div>
+          <h2 class="block-cmd row-between">Target firms<button class="btn small" id="addFirm">Add firm</button></h2>
+          <div id="firmList"></div>
+        </section>
+        <section class="block">
+          <h2 class="block-cmd row-between">Coffee chats<button class="btn small primary" id="addChat">Add chat</button></h2>
+          <div id="chatList"></div>
+        </section>
+      </div>
+    </section>
+    <section class="view" id="view-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+      <div class="blocks" id="trackerStats"></div>
+    </section>
+    <!-- ---- tab 4: Today. Its own tab so a run's log on ~/apply never hides it ---- -->
+    <section class="view" id="view-today" role="tabpanel" aria-labelledby="tab-today" hidden>
+      <div class="blocks">
+        <div class="block agenda" id="agenda">
+          <div class="block-meta">~/today</div>
+          <div class="block-cmd"></div>
+          <div class="block-out"></div>
+        </div>
+      </div>
+    </section>
+    <!-- ---- tab 5: paid jobs ($20+/hr near you, or remote). Separate from internship recruiting ---- -->
+    <section class="view" id="view-jobs" role="tabpanel" aria-labelledby="tab-jobs" hidden>
+      <div class="blocks">
+        <section class="block agenda" aria-labelledby="jobspyHeading">
+          <h2 class="block-cmd" id="jobspyHeading">Search job boards</h2>
+          <div class="job-search-switch" role="group" aria-label="Choose a search">
+            <button type="button" class="btn" data-search-mode="internships" aria-pressed="true" aria-controls="internshipsSearch">Internships</button>
+            <button type="button" class="btn" data-search-mode="gigs" aria-pressed="false" aria-controls="gigsSearch">Part-time gigs</button>
+          </div>
+          <div id="internshipsSearch" aria-label="Internship search" role="region"></div>
+          <div id="gigsSearch" aria-label="Part-time gig search" role="region" hidden></div>
+          <template id="jobspyFields">
+          <form class="form job-search">
+            <label>Job title or keywords<input name="term" type="search" maxlength="150"></label>
+            <label>Central location (optional)<input name="location" type="text" placeholder="City, state or ZIP code" maxlength="80"
+              autocomplete="off" title="A city and state (Eastport, NJ) or a 5-digit ZIP code"></label>
+            <label>Search radius (miles)<input name="radius" type="text" inputmode="numeric" maxlength="3" value="25" placeholder="25"
+              autocomplete="off" title="Whole miles from 1 to 100" disabled></label>
+            <label>Date posted<select name="hours">
+              <option value="">Any time</option><option value="6">Past 6 hours</option>
+              <option value="24">Past 24 hours</option><option value="72">Past 3 days</option><option value="168">Past 7 days</option>
+            </select></label>
+            <label>Work setting<select name="workplace"><option value="any">Any work setting</option>
+              <option value="remote">Remote only</option></select></label>
+            <label>Job board<select name="board">
+              <option value="all">All boards + company sites</option>
+              <option value="companies">Company sites only (Greenhouse, Lever, Ashby)</option>
+              <option value="career_boards">Career boards only (ACCA Careers)</option>
+              <option value="both">LinkedIn + Indeed (US)</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="indeed">Indeed (US)</option>
+              <option value="glassdoor">Glassdoor (US)</option>
+              <option value="zip_recruiter">ZipRecruiter</option>
+            </select></label>
+            <label class="gig-pay">Minimum pay (USD/hr)<input type="number" name="minimum" min="19" step="0.01" value="19" required></label>
+            <button class="btn primary" type="submit">Search jobs</button>
+          </form>
+          <div class="muted paid-note search-status" role="status"></div>
+          <ul class="job-search-results" aria-label="Job search results"></ul>
+          </template>
+        </section>
+        <div class="block agenda" id="paidJobs">
+          <div class="block-meta">~/jobs</div>
+          <div class="block-cmd"></div>
+          <div class="block-out"></div>
+        </div>
+      </div>
+    </section>
+    <section class="view" id="view-resume" role="tabpanel" aria-labelledby="tab-resume" hidden>
+      <div class="blocks"><div class="block" id="resumeEditor"></div></div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ dialogs ============ -->
+<div class="popover" id="viewPop" role="dialog" aria-label="Zoom and transparency" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+  <header class="modal-head"><h2 id="modalTitle"></h2>
+    <button class="icon-btn" id="modalClose" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <div class="modal-body" id="modalBody"></div>
+  <footer class="modal-foot" id="modalFoot"></footer>
+</div>
+<div class="ctx-menu" id="ctxMenu" role="menu" aria-label="Quick actions" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ============ icons ============ -->
+<svg width="0" height="0" class="sprite" aria-hidden="true">
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 15.5l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.5 4.5 8.5-9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 5v14" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M10 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 8V6h6v2M4 13h16" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M3 10l9-4 9 4-9 4-9-4zM7 12v4c2.5 2 7.5 2 10 0v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16M9 4v4M15 4v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.5" cy="8.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 13.5c2.2 0 3.8 1.3 4.5 3.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 7.5A1.5 1.5 0 015.5 6H10l2 2h6.5A1.5 1.5 0 0120 9.5v8A1.5 1.5 0 0118.5 19h-13A1.5 1.5 0 014 17.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8.5" cy="14.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 12l7-7M15.5 7.5l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 19.5c1.2-3.3 3.8-5 7-5s5.8 1.7 7 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 11h1M11 11h2M16 11h1M8 14.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0111 0v5.5l1.5 1.5H5zM10 20h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M5 7h10M5 12h10M5 17h6M17 14v6M14 17h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M18.5 12a6.5 6.5 0 11-1.9-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17.2 3.8v3.8h-3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 5v6.5a3 3 0 01-3 3H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 10.5L5.5 14.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+</svg>
+<script src="/static/app.js"></script>
+</body>
+</html>

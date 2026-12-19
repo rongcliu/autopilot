@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Autofill test form</title>
+<style>body{font:14px system-ui;max-width:640px;margin:20px auto} label{display:block;margin-top:10px} .opt{padding:4px;border:1px solid #ccc;cursor:pointer}</style>
+<p>Fake job application for testing. Job pays $20 - $30 per hour.</p>
+<form onsubmit="return false">
+  <label for="fn">First Name *</label><input id="fn" name="firstName" required>
+  <label for="ln">Last Name *</label><input id="ln" name="lastName" required>
+  <label for="em">Email Address *</label><input id="em" type="email">
+  <label for="ph">Mobile Phone</label><input id="ph" type="tel">
+  <label for="ref">Reference Email</label><input id="ref" type="email">
+  <label for="a1">Address Line 1</label><input id="a1">
+  <label for="a2">Address Line 2</label><input id="a2">
+  <label for="ct">City</label><input id="ct">
+  <label for="st">State *</label>
+  <select id="st"><option value="">Select...</option><option value="CT">Connecticut</option><option value="NJ">New Jersey</option><option value="NY">New York</option></select>
+  <label for="zp">Zip Code</label><input id="zp">
+  <label for="li">LinkedIn Profile</label><input id="li">
+  <label for="sc">School</label><input id="sc">
+  <label for="gp">Cumulative GPA</label>
+  <select id="gp"><option value="">Select</option><option>3.0 - 3.49</option><option>3.5 - 3.99</option><option>4.0</option></select>
+  <label for="gy">Graduation Year</label>
+  <select id="gy"><option value="">Select</option><option>2027</option><option>2028</option><option>2029</option></select>
+  <label for="sal">Desired Salary (USD) *</label><input id="sal">
+  <label for="why">Why are you a good fit?</label><textarea id="why"></textarea>
+
+  <fieldset><legend>Are you legally authorized to work in the United States? *</legend>
+    <label><input type="radio" name="auth" value="y"> Yes</label><label><input type="radio" name="auth" value="n"> No</label></fieldset>
+  <fieldset><legend>Will you now or in the future require sponsorship?</legend>
+    <label><input type="radio" name="spons" value="y"> Yes</label><label><input type="radio" name="spons" value="n"> No</label></fieldset>
+  <fieldset><legend>Veteran status</legend>
+    <label><input type="radio" name="vet" value="a"> I am a protected veteran</label><label><input type="radio" name="vet" value="b"> I am not a protected veteran</label></fieldset>
+  <fieldset><legend>Do you have a disability?</legend>
+    <label><input type="radio" name="dis" value="a"> Yes, I have a disability</label><label><input type="radio" name="dis" value="b"> No, I do not have a disability</label></fieldset>
+
+  <label for="hs">How did you hear about us?</label>
+  <select id="hs"><option value="">Select</option><option>Company website</option><option>LinkedIn</option><option>Indeed</option></select>
+
+  <label>Gender</label>
+  <div role="combobox" aria-haspopup="listbox" aria-expanded="false" id="gender" tabindex="0" aria-label="Gender" class="opt">Select</div>
+  <div id="glist" role="listbox" hidden>
+    <div role="option" class="opt">Female</div><div role="option" class="opt">Male</div><div role="option" class="opt">Decline to self identify</div>
+  </div>
+
+  <!-- cases taken from a live Greenhouse form -->
+  <label for="vs">Will you now or will you in the future require employment visa sponsorship to work in the country in which the job you're applying for is located? *</label>
+  <select id="vs"><option value="">Select</option><option>Yes</option><option>No</option></select>
+  <input aria-hidden="true" tabindex="-1" style="opacity:0;position:absolute" required id="twin">
+  <label for="ip">Are you open to working in-person in one of our offices? *</label>
+  <select id="ip"><option value="">Select</option><option>Yes</option><option>No</option></select>
+  <label for="iv">Have you ever interviewed at Acme before? *</label>
+  <select id="iv"><option value="">Select</option><option>Yes</option><option>No</option></select>
+  <label for="wa">What is the address from which you plan on working? If you plan on working remotely, please provide your city and state.</label><input id="wa">
+
+  <label><input type="checkbox" id="terms"> I agree to the terms and privacy policy *</label>
+  <label><input type="checkbox" id="optout"> I do not want to receive marketing emails</label>
+  <button id="next">Next</button>
+</form>
+<script>
+  const g = document.getElementById("gender"), gl = document.getElementById("glist");
+  g.addEventListener("click", () => { gl.hidden = false; });
+  gl.addEventListener("click", (e) => { if (e.target.getAttribute("role") === "option") { g.textContent = e.target.textContent; gl.hidden = true; } });
+  window.__nextClicked = false;
+  document.getElementById("next").addEventListener("click", () => { window.__nextClicked = true; });
+</script>

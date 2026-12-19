@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><title>CMBS Analyst - Greenhouse</title><link rel="stylesheet" href="style.css">
+<style>.select__menu{border:1px solid #999} .select__option{padding:3px;cursor:pointer}</style></head><body>
+<!-- Field ids and react-select markup as captured live on job-boards.greenhouse.io (KBRA, 2026-12-13; class names
+     shortened). The script only stands in for react-select: typing filters the rows (.select__menu .select__option),
+     the place search answers late, and a click shows the choice in .select__single-value. -->
+<h1>CMBS - Analyst</h1>
+<form id="application-form" class="application--form" onsubmit="return false">
+<div class="input-wrapper"><label id="first_name-label" for="first_name" class="label">First Name<span aria-hidden="true">*</span></label><input id="first_name" class="input" aria-required="true" type="text" value=""></div>
+<div class="input-wrapper"><label id="last_name-label" for="last_name" class="label">Last Name<span aria-hidden="true">*</span></label><input id="last_name" class="input" aria-required="true" type="text" value=""></div>
+<div class="input-wrapper"><label id="email-label" for="email" class="label">Email<span aria-hidden="true">*</span></label><input id="email" class="input" aria-required="true" type="text" value=""></div>
+<div class="select__container"><label id="country-label" for="country" class="label select__label">Country<span aria-hidden="true">*</span></label><div class="select-shell"><div class="select__control"><div class="select__value-container"><div class="select__input-container"><input class="select__input" autocomplete="off" id="country" type="text" aria-autocomplete="list" aria-haspopup="true" aria-labelledby="country-label" aria-required="true" role="combobox" value="" data-options="United States Minor Outlying Islands +1|United States +1|United Kingdom +44"></div></div></div></div></div>
+<div class="input-wrapper"><label id="phone-label" for="phone" class="label">Phone<span aria-hidden="true">*</span></label><input id="phone" class="input" aria-required="true" type="tel" value=""></div>
+<div class="select__container"><label id="candidate-location-label" for="candidate-location" class="label select__label">Location (City)<span aria-hidden="true">*</span></label><div class="select-shell"><div class="select__control"><div class="select__value-container"><div class="select__input-container"><input class="select__input" autocomplete="off" id="candidate-location" type="text" aria-autocomplete="list" aria-haspopup="true" aria-labelledby="candidate-location-label" aria-required="true" role="combobox" value="" data-options="Fairview, Massachusetts, United States|Fairview, New Jersey, United States|Fairview Township, New Jersey, United States" data-slow="1"></div></div></div></div></div>
+<h4>Voluntary Self-Identification</h4>
+<div class="select__container"><label id="gender-label" for="gender" class="label select__label">Gender</label><div class="select-shell"><div class="select__control"><div class="select__value-container"><div class="select__placeholder">Select...</div><div class="select__input-container"><input class="select__input" autocomplete="off" id="gender" type="text" aria-autocomplete="list" aria-haspopup="true" aria-labelledby="gender-label" aria-required="false" role="combobox" value="" data-options="Male|Female|Decline To Self Identify"></div></div></div></div></div>
+<div class="select__container"><label id="hispanic_ethnicity-label" for="hispanic_ethnicity" class="label select__label">Are you Hispanic/Latino?</label><div class="select-shell"><div class="select__control"><div class="select__value-container"><div class="select__placeholder">Select...</div><div class="select__input-container"><input class="select__input" autocomplete="off" id="hispanic_ethnicity" type="text" aria-autocomplete="list" aria-haspopup="true" aria-labelledby="hispanic_ethnicity-label" aria-required="false" role="combobox" value="" data-options="Yes|No|Decline To Self Identify"></div></div></div></div></div>
+<div class="select__container"><label id="veteran_status-label" for="veteran_status" class="label select__label">Veteran Status</label><div class="select-shell"><div class="select__control"><div class="select__value-container"><div class="select__placeholder">Select...</div><div class="select__input-container"><input class="select__input" autocomplete="off" id="veteran_status" type="text" aria-autocomplete="list" aria-haspopup="true" aria-labelledby="veteran_status-label" aria-required="false" role="combobox" value="" data-options="I am a veteran|I am not a protected veteran|I don't wish to answer"></div></div></div></div></div>
+<button type="button" id="submit">Submit application</button>
+</form>
+<script>
+document.querySelectorAll("input[role=combobox]").forEach((input) => {
+  const cont = input.closest(".select__container"), vc = cont.querySelector(".select__value-container");
+  const all = input.dataset.options.split("|");
+  const menu = () => cont.querySelector(".select__menu");
+  const open = () => {
+    if (menu()) menu().remove();
+    const m = document.createElement("div"); m.className = "select__menu"; cont.appendChild(m);
+    const q = input.value.toLowerCase();
+    const rows = all.filter((t) => !q || t.toLowerCase().includes(q));
+    const draw = () => rows.forEach((t) => {
+      const o = document.createElement("div"); o.className = "select__option"; o.textContent = t;
+      o.onmousedown = (e) => e.preventDefault();
+      o.onclick = () => {
+        vc.querySelectorAll(".select__single-value, .select__placeholder").forEach((x) => x.remove());
+        const v = document.createElement("div"); v.className = "select__single-value";
+        if (input.id === "country") {   // as on the live page: the phone country shows only a flag and its code
+          const flag = /minor/i.test(t) ? "um" : /kingdom/i.test(t) ? "gb" : "us";
+          v.innerHTML = '<div class="iti__flag iti__' + flag + '"></div><span>' + t.split(" ").pop() + "</span>";
+        } else v.textContent = t;
+        vc.prepend(v);
+        input.value = ""; m.remove();
+      };
+      m.appendChild(o);
+    });
+    if (input.dataset.slow) setTimeout(draw, 600); else draw();
+  };
+  input.addEventListener("click", open);
+  input.addEventListener("input", open);
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu()) menu().remove(); });
+});
+submit.onclick = () => { localStorage.submitted = "1"; };
+</script>
+</body></html>

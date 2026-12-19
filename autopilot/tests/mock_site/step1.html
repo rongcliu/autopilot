@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Step 1 of 3 - My Information</title><link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":"Finance Intern","hiringOrganization":{"@type":"Organization","name":"Acme Analytics"}}</script></head><body>
+<h1>Finance Intern - Acme Analytics</h1><h2>Step 1 of 3: My Information</h2>
+<form id="f" novalidate>
+<label for="fn">First Name <span class="req">*</span></label><input type="text" id="fn" name="first_name" required>
+<label for="ln">Last Name <span class="req">*</span></label><input type="text" id="ln" name="last_name" required>
+<label for="em">Email <span class="req">*</span></label><input type="email" id="em" name="email" required>
+<label for="ph">Phone <span class="req">*</span></label><input type="tel" id="ph" name="phone" required>
+<label for="a1">Address Line 1</label><input type="text" id="a1" name="address1">
+<label for="city">City</label><input type="text" id="city" name="city">
+<label for="st">State</label><select id="st" name="state"><option value="">Select</option><option>New York</option><option>New Jersey</option><option>Pennsylvania</option></select>
+<label for="zip">Postal Code</label><input type="text" id="zip" name="zip">
+<label for="li">LinkedIn Profile</label><input type="text" id="li" name="linkedin">
+<label for="cv">Resume/CV <span class="req">*</span></label><input type="file" id="cv" name="resume" required accept=".pdf,.doc,.docx">
+<div id="cvname"></div>
+<label for="src">How did you hear about us? <span class="req">*</span></label><select id="src" name="source" required><option value="">Select</option><option>LinkedIn</option><option>Company website</option><option>Referral</option></select>
+<div id="err" class="err" role="alert"></div>
+<button type="button" id="next">Next</button>
+</form>
+<script>
+cv.addEventListener('change', () => { cvname.textContent = cv.files[0] ? cv.files[0].name : ''; });
+next.onclick = () => {
+  const missing = [...document.querySelectorAll('[required]')].filter(e => e.type === 'file' ? !e.files.length : !e.value.trim());
+  if (missing.length) { err.textContent = 'Please fill in all required fields.'; return; }
+  sessionStorage.resumeName = cv.files[0].name;
+  sessionStorage.step1 = JSON.stringify({ fn: fn.value, ln: ln.value, em: em.value, ph: ph.value, st: st.value, src: src.value });
+  location.href = 'step2.html' + location.search;
+};
+</script></body></html>

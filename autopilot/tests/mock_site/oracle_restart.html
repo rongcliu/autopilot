@@ -1,0 +1,144 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle start over</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Digital Strategy Intern - Acme Luxury</h1>
+<!-- Like Hermes's Oracle page on a second try: entries from an earlier try and from Oracle's own resume import are
+     already listed (each with an x that asks "Are you sure?"), an old Alex_Rivera_Resume.pdf is attached, the Country
+     lists show "United States Minor Outlying Islands" first, and the school list (real keys only) shows the first 3
+     schools containing what was typed. A form saved with a school typed but not picked still adds an entry marked
+     "Fields to fix: 1", as Oracle does. -->
+<div id="countries"></div>
+<section id="res"><h3>Resume</h3><div id="resbox"></div></section>
+<section id="exp"><h3>Experience</h3><p>Please provide details about your work experience.</p><div id="explist"></div>
+  <div id="expform"></div><button type="button" id="addexp" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Experience</button></section>
+<section id="edu"><h3>Education</h3><p>Please provide details about your education.</p><div id="edulist"></div>
+  <div id="eduform"></div><button type="button" id="addedu" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Education</button></section>
+<div id="modal"></div>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const saved = { exp: [], edu: [], country: "", residence: "", resume: "Alex_Rivera_Resume.pdf" };
+function tile(list, store, entry, line1, line2, fix) {
+  store.push(entry);
+  const d = document.createElement("div"); d.className = "tile";
+  d.innerHTML = `<b></b><br><span></span>${fix ? '<br><em style="color:red">Fields to fix: 1</em>' : ""}<button type="button" aria-label="Delete">×</button>`;
+  d.querySelector("b").textContent = line1; d.querySelector("span").textContent = line2;
+  // like Oracle: the x opens a small Edit / Delete menu; Delete then asks "Are you sure?"
+  d.querySelector("button").onclick = () => {
+    const old = d.querySelector(".menu"); if (old) { old.remove(); return; }
+    const m = document.createElement("div"); m.className = "menu";
+    m.innerHTML = '<button type="button">Edit</button><button type="button">Delete</button>'; d.appendChild(m);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") m.remove(); }, { once: true });
+    m.lastChild.onclick = () => { m.remove();
+      modal.innerHTML = '<div role="dialog"><p>Are you sure you want to delete this item?</p><button type="button" id="no">No</button><button type="button" id="yes">Yes</button></div>';
+      yes.onclick = () => { store.splice(store.indexOf(entry), 1); d.remove(); modal.innerHTML = ""; };
+      no.onclick = () => { modal.innerHTML = ""; }; };
+  };
+  list.appendChild(d);
+}
+function keyCombo(holder, label, opts, max) {
+  const id = "k" + Math.random().toString(36).slice(2, 8);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<span id="${id}l">${label}</span><input id="${id}" role="combobox" aria-autocomplete="list" aria-labelledby="${id}l"><ul role="listbox"></ul>`;
+  holder.appendChild(wrap);
+  const inp = wrap.querySelector("input"), list = wrap.querySelector("ul");
+  inp.addEventListener("input", () => { delete inp.dataset.picked; });
+  inp.addEventListener("keyup", (e) => {
+    if (!e.isTrusted) return;
+    list.innerHTML = ""; const q = inp.value.toLowerCase();
+    if (!q) return;
+    opts.filter((o) => o.toLowerCase().includes(q)).slice(0, max || 99).forEach((o) => { const li = document.createElement("li");
+      li.setAttribute("role", "option"); li.textContent = o;
+      li.onclick = () => { inp.value = o; inp.dataset.picked = o; list.innerHTML = ""; }; list.appendChild(li); });
+  });
+  return () => inp;
+}
+function clickCombo(holder, label, opts) {
+  const id = "c" + Math.random().toString(36).slice(2, 8);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<span id="${id}l">${label}</span><input id="${id}" role="combobox" aria-autocomplete="list" aria-labelledby="${id}l"><ul role="listbox"></ul>`;
+  holder.appendChild(wrap);
+  const inp = wrap.querySelector("input"), list = wrap.querySelector("ul");
+  inp.addEventListener("click", () => { list.innerHTML = ""; opts.forEach((o) => { const li = document.createElement("li");
+    li.setAttribute("role", "option"); li.textContent = o; li.onclick = () => { inp.value = o; inp.dataset.picked = o; list.innerHTML = ""; };
+    list.appendChild(li); }); });
+  return () => inp;
+}
+function plain(form, label, name, tag) {
+  const id = "p" + Math.random().toString(36).slice(2, 8);
+  const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+  const box = document.createElement("div"); box.innerHTML = `<${tag || "input"} id="${id}" name="${name}"></${tag || "input"}>`;
+  form.append(l, box); return () => document.getElementById(id);
+}
+function pills(form, label, choices) {
+  const p = document.createElement("p"); p.textContent = label; form.appendChild(p);
+  const row = document.createElement("div"); form.appendChild(row);
+  let chosen = "";
+  choices.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.setAttribute("aria-pressed", "false");
+    b.onclick = () => { const on = chosen === c; chosen = on ? "" : c;
+      row.querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", String(!on && x === b)); x.className = !on && x === b ? "selected" : ""; }); };
+    row.appendChild(b); });
+  return () => chosen;
+}
+function buttons(f, text, onsave) {
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "CANCEL"; cancel.onclick = () => f.innerHTML = "";
+  const save = document.createElement("button"); save.type = "button"; save.style.textTransform = "uppercase";
+  save.innerHTML = '<span class="icon" style="display:none">check</span>' + text; save.onclick = onsave;
+  f.append(cancel, save);
+}
+// resume box
+function showResume() {
+  resbox.innerHTML = "";
+  if (saved.resume) {
+    resbox.innerHTML = '<p></p><button type="button" style="text-transform:uppercase">Remove resume</button>';
+    resbox.querySelector("p").textContent = saved.resume;
+    resbox.querySelector("button").onclick = () => { saved.resume = ""; showResume(); };
+  } else {
+    resbox.innerHTML = '<p>Upload your resume</p><button type="button" id="upres">Upload Resume</button>';
+    upres.onclick = () => { const i = document.createElement("input"); i.type = "file";
+      i.onchange = () => { saved.resume = i.files[0].name; showResume(); }; i.click(); };
+  }
+}
+showResume();
+const COUNTRIES = ["Canada", "France", "United States Minor Outlying Islands", "United States", "United Kingdom"];
+const country = keyCombo(countries, "Country *", COUNTRIES);
+const residence = keyCombo(countries, "What is your current country of residence? *", COUNTRIES);
+// left from earlier tries and Oracle's resume import
+tile(explist, saved.exp, { employer: "Northfield Consulting", title: "Consulting Analyst, Cohort", old: true }, "Consulting Analyst, Cohort", "Northfield Consulting 09/2026 - Present");
+tile(explist, saved.exp, { employer: "IRS/TCE", title: "Certified Tax Preparer", old: true }, "Certified Tax Preparer", "IRS/TCE 01/2026 - Present");
+tile(edulist, saved.edu, { school: "NORTHFIELD THE STATE UNIVERSITY OF NEW JERSEY", old: true }, "Finance", "NORTHFIELD THE STATE UNIVERSITY OF NEW JERSEY");
+tile(edulist, saved.edu, { school: "Rutg", old: true }, "Finance", "Rutg", true);
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const YEARS = Array.from({ length: 30 }, (_, i) => String(2030 - i));
+addexp.onclick = () => {
+  const f = expform; f.innerHTML = "";
+  const g = { employer: plain(f, "Employer Name", "employerName"), title: plain(f, "Job Title", "jobTitle"),
+    sm: clickCombo(f, "Start Date Month", MONTHS), sy: clickCombo(f, "Start Date Year", YEARS),
+    em: clickCombo(f, "End Date Month", MONTHS), ey: clickCombo(f, "End Date Year", YEARS) };
+  g.resp = plain(f, "Responsibilities", "responsibilities", "textarea");
+  buttons(f, "Add Experience", () => {
+    const v = { employer: g.employer().value, title: g.title().value, start: (g.sm().dataset.picked || "") + " " + (g.sy().dataset.picked || "") };
+    if (!v.employer || !v.title || !g.sm().dataset.picked) { err.textContent = "Fill in the required fields."; return; }
+    f.innerHTML = ""; tile(explist, saved.exp, v, v.title, v.employer);
+  });
+};
+const SCHOOLS = ["Rider University", "Northfield, The State University of New Jersey-Westport Campus", "Northfield, The State University of New Jersey-Newark",
+  "NORTHFIELD THE STATE UNIVERSITY OF NEW JERSEY", "Northfield, The State University of New Jersey-Eastport"];
+addedu.onclick = () => {
+  const f = eduform; f.innerHTML = "";
+  const degree = pills(f, "Degree *", ["1 - Vocational Qualification", "3 - Second-Year University Level", "4 - Bachelor's Degree", "5 - Master's Degree", "9 - Other"]);
+  const major = plain(f, "Major", "major");
+  const school = keyCombo(f, "Educational Institution", SCHOOLS, 3);
+  const status = pills(f, "Status", ["Equivalent", "In Progress", "Validated"]);
+  buttons(f, "Add Education", () => {
+    const typed = school().value, picked = school().dataset.picked || "";
+    const v = { degree: degree(), school: picked || typed, major: major().value, status: status() };
+    if (!v.degree) { err.textContent = "The Degree field is required."; return; }
+    f.innerHTML = ""; tile(edulist, saved.edu, v, v.major, v.school, typed && !picked);
+  });
+};
+next.onclick = () => {
+  saved.country = country().dataset.picked || ""; saved.residence = residence().dataset.picked || "";
+  if (!saved.country || !saved.residence) { err.textContent = "Fill in the required fields."; return; }
+  sessionStorage.restart = JSON.stringify(saved); location.href = "step3.html";
+};
+</script>
+</body></html>

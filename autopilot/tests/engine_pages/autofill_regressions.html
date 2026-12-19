@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Autofill safety and retained values</title>
+<style>
+  body { font: 14px system-ui; }
+  label, section, [role=listbox] { display: block; margin: 6px 0; }
+  [role=option] { height: 22px; }
+  .viewport { height: 44px; overflow-y: auto; }
+  .virtual-content { height: 250px; }
+</style>
+
+<section id="authorization"></section>
+
+<section>
+  <span>First name</span>
+  <div><input id="month-neighbor" placeholder="MM" inputmode="numeric" role="spinbutton"></div>
+  <label for="numeric-name">First name</label><input type="number" id="numeric-name">
+  <label for="emergency-name">Emergency contact preferred name</label><input id="emergency-name">
+</section>
+
+<section>
+  <h2>Voluntary Self-Identification</h2>
+  <label for="birth">Date of birth</label><input id="birth" type="date" required>
+  <div data-automation-id="formField-birthDate">
+    <div id="birth-label">Date of birth</div>
+    <div role="group" aria-labelledby="birth-label">
+      <input id="birth-month" data-automation-id="dateSectionMonth-input" aria-label="Month" placeholder="MM">
+      <input id="birth-day" data-automation-id="dateSectionDay-input" aria-label="Day" placeholder="DD">
+      <input id="birth-year" data-automation-id="dateSectionYear-input" aria-label="Year" placeholder="YYYY">
+    </div>
+  </div>
+  <label for="signature-date">Date of signature</label><input id="signature-date" type="date" required>
+</section>
+
+<section>
+  <div data-automation-id="formField-source">
+    <label for="source">How did you hear about us?</label>
+    <div data-automation-id="multiSelectContainer">
+      <input id="source" role="combobox" data-automation-id="searchBox" required>
+    </div>
+  </div>
+  <label for="skills">Skills</label>
+  <div data-automation-id="multiSelectContainer">
+    <input id="skills" role="combobox" data-automation-id="searchBox" required>
+  </div>
+  <label for="state">State</label><button id="state" aria-controls="state-list" aria-haspopup="listbox">Select One</button>
+  <label for="location">Preferred location</label>
+  <div class="filter__control"><input id="location" role="combobox" aria-controls="location-list"></div>
+</section>
+
+<script>
+  const questions = {
+    "auth-us": "Are you authorized to work without sponsorship?",
+    sponsorship: "Will you require sponsorship?",
+    unable: "Are you unable to work without sponsorship?",
+    immigration: "Can you work in the United States without current or future employer-provided immigration sponsorship?",
+    canada: "Are you authorized to work in Canada?",
+    mexico: "Are you legally authorized to work in Mexico?",
+  };
+  document.getElementById("authorization").innerHTML = Object.entries(questions).map(([id, q]) =>
+    `<label for="${id}">${q}</label><select id="${id}" required><option value="">Choose</option><option>Yes</option><option>No</option></select>`).join("");
+  const byId = (id) => document.getElementById(id);
+  byId("signature-date").onchange = (e) => setTimeout(() => { e.target.value = ""; }, 25);
+
+  const source = byId("source");
+  source.onclick = () => {
+    if (byId("source-list")) return;
+    const list = document.createElement("div");
+    list.id = "source-list";
+    list.setAttribute("role", "listbox");
+    list.innerHTML = '<div role="option">LinkedIn</div>';
+    list.firstElementChild.onclick = () => {
+      const chip = document.createElement("span");
+      chip.dataset.automationId = "selectedItem";
+      chip.textContent = "LinkedIn";
+      source.parentElement.append(chip);
+    };
+    document.body.append(list);
+  };
+  source.onkeydown = (e) => {
+    if (e.key !== "Escape") return;
+    byId("source-list")?.remove();
+    setTimeout(() => source.parentElement.querySelector("[data-automation-id=selectedItem]")?.remove(), 25);
+  };
+
+  window.skillAttempts = 0;
+  byId("skills").onkeydown = (e) => {
+    if (e.key !== "Enter") return;
+    window.skillAttempts++;
+    e.target.value = ""; // Workday rejects the search and adds no selected item.
+  };
+
+  const state = byId("state");
+  state.onclick = () => {
+    const list = document.createElement("div");
+    list.id = "state-list";
+    list.setAttribute("role", "listbox");
+    list.innerHTML = '<div class="viewport"><div class="virtual-content"><div role="option">Alabama</div></div></div>';
+    const viewport = list.firstElementChild, option = viewport.querySelector("[role=option]");
+    viewport.onscroll = () => { if (viewport.scrollTop) option.textContent = "New Jersey"; };
+    option.onclick = () => { state.textContent = option.textContent; list.remove(); };
+    document.body.append(list);
+  };
+
+  const locationInput = byId("location");
+  locationInput.onmousedown = () => {
+    if (byId("location-list")) return;
+    const list = document.createElement("div");
+    list.id = "location-list";
+    list.setAttribute("role", "listbox");
+    list.innerHTML = '<div role="option">New York</div>';
+    list.firstElementChild.onclick = () => {
+      const chip = document.createElement("span");
+      chip.className = "filter__multi-value__label";
+      chip.textContent = "New York";
+      locationInput.parentElement.append(chip);
+      list.remove();
+    };
+    document.body.append(list);
+  };
+</script>

@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle real experience form</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1>
+<!-- Its Add buttons hold hidden icon text, so their written text differs from what they show.
+     Like Oracle's real Experience form: Month/Year lists for dates, Country then State lists, two Responsibilities boxes,
+     and the form is saved with a second ADD EXPERIENCE button (no SAVE button). -->
+<label for="school">What is the name of the school where you are currently enrolled? *</label><input id="school" required>
+<section id="exp"><h3>Experience</h3><p>Please provide details about your work experience.</p><ul id="explist"></ul>
+  <div id="expform"></div><button type="button" id="addexp" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Experience</button></section>
+<section id="edu"><h3>Education</h3><p>Please provide details about your education.</p><ul id="edulist"></ul>
+  <div id="eduform"></div><button type="button" id="addedu" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Education</button></section>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const saved = { exp: [], edu: [] };
+function field(form, label, html) {
+  const id = "f" + Math.random().toString(36).slice(2, 8);
+  const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+  const box = document.createElement("div"); box.innerHTML = html.replace("ID", id);
+  form.append(l, box); return () => document.getElementById(id);
+}
+function combo(form, label, opts, onpick) {
+  // Oracle JET-like combobox: a text box with role=combobox and a list that opens on click and filters as you type
+  const id = "c" + Math.random().toString(36).slice(2, 8);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<span id="${id}l">${label}</span><input id="${id}" role="combobox" aria-autocomplete="list" aria-labelledby="${id}l">` +
+    `<button type="button" aria-label="Open the drop-down list for ${label.split(" ").pop()}.">v</button><ul role="listbox"></ul>`;
+  form.appendChild(wrap);
+  const inp = wrap.querySelector("input"), list = wrap.querySelector("ul");
+  const show = () => { list.innerHTML = ""; const q = inp.value.toLowerCase();
+    opts.filter((o) => !q || o.toLowerCase().includes(q)).slice(0, 40).forEach((o) => { const li = document.createElement("li");
+      li.setAttribute("role", "option"); li.textContent = o; li.onclick = () => { inp.value = o; inp.dataset.picked = o; list.innerHTML = ""; onpick && onpick(o); };
+      list.appendChild(li); }); };
+  inp.addEventListener("click", show); inp.addEventListener("input", () => { delete inp.dataset.picked; show();
+    // like Oracle: once the typed text matches one option it is picked and focus jumps away (here to the first box)
+    const q = inp.value.toLowerCase(), m = opts.filter((o) => o.toLowerCase().startsWith(q));
+    if (q.length >= 3 && m.length === 1) { inp.value = m[0]; inp.dataset.picked = m[0]; list.innerHTML = ""; onpick && onpick(m[0]);
+      wrap.closest("#expform").querySelector("input").focus(); } });
+  return () => inp;
+}
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const YEARS = Array.from({ length: 50 }, (_, i) => String(2030 - i));
+addexp.onclick = () => {
+  const f = expform; f.innerHTML = "";
+  let state = null;
+  const g = { employer: field(f, "Employer Name", '<input id="ID" name="employerName">'), title: field(f, "Job Title", '<input id="ID" name="jobTitle">'),
+    sm: combo(f, "Start Date Month", MONTHS), sy: combo(f, "Start Date Year", YEARS),
+    em: combo(f, "End Date Month", MONTHS), ey: combo(f, "End Date Year", YEARS),
+    country: combo(f, "Employer Country", ["Canada", "United Kingdom", "United States"], (c) => {
+      if (c === "United States" && !state) { const holder = document.createElement("div"); f.insertBefore(holder, cityBox);
+        state = combo(holder, "Employer State or Province", ["New Jersey", "New Mexico", "New York", "Pennsylvania"]); } }) };
+  const cityBox = document.createElement("div"); f.appendChild(cityBox);
+  g.city = field(cityBox, "Employer City", '<input id="ID" name="employerCity">');
+  g.resp = field(f, "Responsibilities", '<textarea id="ID" name="responsibilities"></textarea>');
+  field(f, "Responsibilities", '<textarea id="ID"></textarea>');
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "CANCEL"; cancel.onclick = () => f.innerHTML = "";
+  const save = document.createElement("button"); save.type = "button"; save.style.textTransform = "uppercase";
+  save.innerHTML = '<span class="icon" style="display:none">check</span>Add Experience';
+  save.onclick = () => {
+    const pick = (el) => el().dataset.picked || "";
+    const v = { employer: g.employer().value, title: g.title().value, start: pick(g.sm) + " " + pick(g.sy), end: (pick(g.em) + " " + pick(g.ey)).trim(),
+      country: pick(g.country), state: state ? pick(state) : "", city: g.city().value, resp: g.resp().value, current: false };
+    if (!v.employer || !v.title || !pick(g.sm) || !pick(g.sy) || !v.country || (v.country === "United States" && !v.state)) {
+      err.textContent = "Fill in the required fields."; return; }
+    saved.exp.push(v); const li = document.createElement("li"); li.textContent = v.employer + " " + v.title; explist.appendChild(li);
+    f.innerHTML = ""; err.textContent = "";
+  };
+  f.append(cancel, save);
+};
+addedu.onclick = () => {
+  const f = eduform; f.innerHTML = "";
+  const g = { school: field(f, "School *", '<input id="ID" role="combobox" aria-autocomplete="list">'),
+    degree: field(f, "Degree *", '<select id="ID"><option></option><option>Associate\'s Degree</option><option>Bachelor\'s Degree</option><option>Master\'s Degree</option></select>'),
+    major: field(f, "Major", '<input id="ID">'), gpa: field(f, "GPA", '<input id="ID">'),
+    end: field(f, "End Date", '<input id="ID" placeholder="MM/YYYY">') };
+  const list = document.createElement("ul"); list.setAttribute("role", "listbox"); f.appendChild(list);
+  g.school().addEventListener("input", () => { list.innerHTML = "";
+    ["Northfield University-Eastport", "Northfield University-Newark"].filter((x) => x.toLowerCase().includes(g.school().value.toLowerCase()))
+      .forEach((x) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = x;
+        li.onclick = () => { g.school().value = x; list.innerHTML = ""; }; list.appendChild(li); }); });
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "SAVE";
+  save.onclick = () => {
+    const v = Object.fromEntries(Object.entries(g).map(([k, el]) => [k, el().value]));
+    if (!v.school || !v.degree) { err.textContent = "Fill in the required fields."; return; }
+    saved.edu.push(v); const li = document.createElement("li"); li.textContent = v.school + ", " + v.degree; edulist.appendChild(li);
+    f.innerHTML = "";
+  };
+  f.append(save);
+};
+next.onclick = () => { sessionStorage.entries = JSON.stringify(saved); location.href = "step3.html"; };
+</script>
+</body></html>

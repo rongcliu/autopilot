@@ -1,0 +1,4 @@
+Fonts bundled so the window matches the Warp-style look:
+- Roboto (roboto.woff2, variable weight): Copyright Google LLC, SIL Open Font License 1.1. Downloaded from Google Fonts.
+- Hack (hack-regular.woff2, hack-bold.woff2) v3.003: Copyright Source Foundry Authors, MIT License
+  (derived from Bitstream Vera Sans Mono, Bitstream Vera License). Downloaded from the hack-font npm package.

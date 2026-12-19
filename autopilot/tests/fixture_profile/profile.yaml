@@ -1,0 +1,73 @@
+# A made-up person for the tests. Nothing here is real.
+name:
+  first: Alex
+  last: Rivera
+  full: Alex Rivera
+
+contact:
+  email: alex.rivera@example.com
+  phone: "5555550123"
+  linkedin: https://www.linkedin.com/in/alex-rivera-example
+
+address:
+  street: 12 Maple Street
+  city: Fairview
+  state: New Jersey
+  state_abbr: NJ
+  zip: "07990"
+  county: Greene
+  country: United States
+  country_code: us
+
+education:
+  school: Northfield University-Eastport
+  college: Northfield Business School
+  campus: Eastport
+  degree: Bachelor of Science
+  major: Finance
+  gpa: 3.5
+  start_year: "2025"
+  grad_month: "05"
+  grad_year: "2028"
+  alt_grad: May 2029
+
+# Self-identification answers for the tests (anything left out is declined on forms).
+eeo:
+  gender: Female
+  race: [Asian]
+  hispanic: "No"
+  veteran: "No"
+  disability: "No"
+  transgender: "No"
+
+# LinkedIn people searches offered for each company (name shown, words searched)
+networks:
+  - {name: Alumni, search: Northfield University}
+  - {name: Pathway members, search: Pathway Leaders Network}
+  - {name: Northfield Consulting, search: Northfield Consulting}
+
+languages: [English]
+skills: [Microsoft Excel, SQL, Tableau]
+skills_text: Microsoft Excel (Power Query, PivotTables, XLOOKUP), SQL, Tableau
+
+salary:
+  hourly_ask: 23
+  annual_default: "47840"
+
+signature: Alex Rivera
+
+about:
+  current_position: >-
+    Finance student at Northfield Business School (B.S. Finance, expected May 2028).
+    Vice President of Client Partnerships at Northfield Consulting Society.
+  goals: >-
+    An internship in finance, operations or consulting.
+  wants: >-
+    Roles in New Jersey or remote.
+
+resume_file: autopilot/tests/fixture_profile/resume/Alex_Rivera_Resume.pdf
+account_email: alex.rivera@example.com
+
+claude:
+  enabled: true
+  model: sonnet

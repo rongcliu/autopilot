@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Forgot password - Acme Analytics</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Forgot your password?</h1>
+<p>Enter your email and we will send you a link to reset your password.</p>
+<label for="email">Email address</label><input type="email" id="email" name="email">
+<input type="text" name="website" data-automation-id="beecatcher" tabindex="-1" aria-hidden="true" style="position:absolute;left:-5000px">
+<p id="msg" role="status"></p>
+<button type="button" id="send">Send reset link</button>
+<script>
+send.onclick = () => {
+  if (!email.value) { msg.textContent = 'Enter your email.'; return; }
+  localStorage.resetRequested = email.value;
+  msg.textContent = 'Check your email for a link to reset your password.';
+};
+</script></body></html>

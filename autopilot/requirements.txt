@@ -1,0 +1,10 @@
+playwright
+python-jobspy==1.5.0
+pillow  # smooth rounded corners in the window (optional)
+pyyaml
+pywebview  # the frameless window (optional: without it the page opens in Chrome)
+# Optional, for reading Gmail through the Gmail API (an app password in .env needs nothing extra):
+google-api-python-client
+google-auth-oauthlib
+
+tzdata; sys_platform == "win32"

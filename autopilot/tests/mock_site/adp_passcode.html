@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Career Site</title><link rel="stylesheet" href="style.css"></head><body>
+<!-- Modeled on ADP's sign-in (Toyota Material Handling, 2026-12-13): the email step and the passcode step share one
+     address, and each box is an <sdf-input> web component whose input and label sit in its shadow root, so the
+     page looked unchanged after Next and the code from Gmail was never asked for. -->
+<main id="main"></main>
+<script>
+customElements.define("sdf-input", class extends HTMLElement {
+  connectedCallback() {
+    const root = this.attachShadow({ mode: "open" });
+    root.innerHTML = `<label for="input">${this.getAttribute("label")}</label><input id="input" name="sdf-input" type="text">`;
+  }
+  get value() { return this.shadowRoot.querySelector("input").value; }
+});
+function emailStep() {
+  main.innerHTML = '<h2>Sign in</h2><sdf-input id="em" label="Email Address"></sdf-input><button type="button" id="go">Next</button>';
+  go.onclick = () => { if (em.value.includes("@")) codeStep(); };
+}
+function codeStep() {
+  main.innerHTML = '<h2>Sign in</h2><p>Please check your email for the security code</p><sdf-input id="pc" label="Passcode"></sdf-input>' +
+    '<button type="button" id="go">Next</button><p id="err" role="alert"></p>';
+  go.onclick = () => { sessionStorage.adpCode = pc.value; if (pc.value === "858207") location.href = "step3.html"; else err.textContent = "Wrong code."; };
+}
+emailStep();
+</script>
+</body></html>

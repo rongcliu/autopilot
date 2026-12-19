@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Risk Analyst</title><link rel="stylesheet" href="style.css"></head><body>
+<!-- Modeled on Belvedere Trading's Lever form: a full-time posting asking "Type of employment desired:".
+     The app once answered "Internship" (Alex's goal) instead of the posting's own type. ?intern=1 makes it an internship. -->
+<h1 id="t">Risk Analyst</h1>
+<p>Full-time. Responsibilities: monitor risk. Qualifications: 3+ years.</p>
+<form onsubmit="return false">
+<label for="emp">Type of employment desired:</label>
+<select id="emp"><option value="">Select ...</option><option>Internship</option><option>Full-time</option><option>Part-time</option></select>
+<button type="button" id="submit">Submit application</button>
+</form>
+<script>if (/intern=1/.test(location.search)) { t.textContent = "Summer Analyst Internship"; document.title = "Summer Analyst Internship"; }
+submit.onclick = () => { localStorage.submitted = "1"; };</script>
+</body></html>

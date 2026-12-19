@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday voluntary disclosures (live shape)</title>
+<style>body{font:14px system-ui} fieldset{margin:8px} [role=option]{display:block}</style>
+<!-- Shape of a live Workday "Voluntary Disclosures" step: listbox buttons whose question is in the legend,
+     race as a list of checkboxes, and a veteran list whose "I identify as a veteran, just not a protected veteran"
+     option used to be picked by mistake. -->
+<form id="f"></form>
+<script>
+const form = document.getElementById("f");
+function field(id, question, control) {
+  const area = document.createElement("div");
+  area.dataset.automationId = "formField-" + id;
+  area.innerHTML = `<label></label><fieldset><legend><div data-automation-id="richText"><p>${question}</p></div></legend>${control}</fieldset>`;
+  form.appendChild(area);
+  return area;
+}
+function choice(id, q, options) {
+  field(id, q, `<button type="button" id="${id}" aria-haspopup="listbox" aria-label="Select One" aria-expanded="false">Select One</button>`);
+  const button = document.getElementById(id);
+  const close = () => { document.getElementById("menu-" + id)?.remove(); button.setAttribute("aria-expanded", "false"); };
+  button.onclick = () => {
+    if (document.getElementById("menu-" + id)) return close();
+    const list = document.createElement("div");
+    list.id = "menu-" + id;
+    list.setAttribute("role", "listbox");
+    for (const label of ["Select One", ...options]) {
+      const option = document.createElement("span");
+      option.setAttribute("role", "option");
+      option.textContent = label;
+      option.onclick = () => { button.textContent = label; close(); };
+      list.appendChild(option);
+    }
+    button.after(list);
+    button.setAttribute("aria-expanded", "true");
+  };
+}
+choice("gender", "Please indicate your gender.", ["Female", "Male", "I do not wish to answer"]);
+choice("trans", "Do you identify as transgender?", ["Yes", "No", "Prefer not to say"]);
+choice("hisp", 'Do you consider yourself Hispanic or Latino? If answer is "yes," please skip the race question.', ["Yes", "No"]);
+const races = ["American Indian, Alaska Native or First Nations", "Asian or Asian American", "Black, African, or African American",
+  "Hispanic or Latino/a", "Middle Eastern or North African", "Native Hawai`ian or Pacific Islander", "Prefer Not to Say", "White or European"];
+field("race", "Please select the ethnicity (or ethnicities) which most accurately describe(s) how you identify yourself.",
+  races.map((r, i) => `<div><input type="checkbox" id="race${i}"><label for="race${i}">${r} (United States of America)</label></div>`).join(""));
+choice("vet", "Please indicate your military status.", ["I AM NOT A VETERAN", "I IDENTIFY AS ONE OR MORE OF THE CLASSIFICATIONS OF PROTECTED VETERANS",
+  "I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN", "I DO NOT WISH TO SELF-IDENTIFY"]);
+const vet2 = choice("vet2", "Veteran status", ["I IDENTIFY AS A VETERAN, JUST NOT A PROTECTED VETERAN", "I am not a protected veteran", "I don't wish to answer"]);
+</script>

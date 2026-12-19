@@ -1,0 +1,81 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Extras test</title>
+<style>body{font:14px system-ui;max-width:700px;margin:20px auto} label,legend{display:block;margin-top:6px} .entry{border:1px solid #ccc;padding:8px;margin:8px 0} fieldset{margin:6px 0} [role=option]{padding:4px;border:1px solid #ccc;cursor:pointer}</style>
+
+<div id="work-section">
+  <h3>Work Experience</h3>
+  <div id="work-list"></div>
+  <button type="button" id="add">Add</button>
+</div>
+
+<div id="edu">
+  <h3>Education</h3>
+  <label for="sc">School*</label><input id="sc" required>
+  <label for="dg">Degree*</label><select id="dg" required><option value="">Select</option><option>Associate's</option><option>Bachelor's Degree</option><option>Master's</option></select>
+  <label for="mj">Field of Study</label><input id="mj">
+  <fieldset><legend>From</legend>
+    <select id="esm" aria-label="Month"><option value="">Month</option></select><select id="esy" aria-label="Year"><option value="">Year</option><option>2024</option><option>2025</option><option>2026</option></select></fieldset>
+  <fieldset><legend>To (or expected)</legend>
+    <select id="eem" aria-label="Month"><option value="">Month</option></select><select id="eey" aria-label="Year"><option value="">Year</option><option>2027</option><option>2028</option><option>2029</option></select></fieldset>
+</div>
+
+<h3>Skills</h3>
+<div>
+  <label for="sk">Skills</label>
+  <input id="sk" role="combobox" aria-controls="sk-list" aria-autocomplete="list">
+  <div id="sk-list" role="listbox" hidden></div>
+  <div id="chips"></div>
+</div>
+
+<h3>Supporting Documents</h3>
+<label for="f-resume">Resume/CV *</label><input type="file" id="f-resume" required>
+<label for="f-import">Import your profile from resume</label><input type="file" id="f-import">
+<label for="f-cover">Cover Letter</label><input type="file" id="f-cover">
+
+<h3>Questions</h3>
+<label for="why">Why do you want to work at Acme Corp?*</label><textarea id="why" required></textarea>
+<label for="lang">What's your favorite programming language?</label><input id="lang">
+<button type="button" id="next">Next</button>
+
+<script>
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  for (const id of ["esm", "eem"]) { const s = document.getElementById(id); MONTHS.forEach((m, i) => { const o = document.createElement("option"); o.value = String(i + 1); o.textContent = m; s.appendChild(o); }); }
+  let n = 0;
+  function addEntry() {
+    n++;
+    const d = document.createElement("div"); d.className = "entry";
+    d.innerHTML = `<label for="jt${n}">Job Title*</label><input id="jt${n}">
+      <label for="co${n}">Company*</label><input id="co${n}">
+      <label for="lo${n}">Location</label><input id="lo${n}">
+      <label><input type="checkbox" id="cur${n}"> I currently work here</label>
+      <fieldset><legend>From*</legend><input id="fm${n}" placeholder="MM" aria-label="Month" role="spinbutton"><input id="fy${n}" placeholder="YYYY" aria-label="Year" role="spinbutton"></fieldset>
+      <fieldset><legend>To</legend><input id="tm${n}" placeholder="MM" aria-label="Month" role="spinbutton"><input id="ty${n}" placeholder="YYYY" aria-label="Year" role="spinbutton"></fieldset>
+      <label for="ds${n}">Role Description</label><textarea id="ds${n}"></textarea>`;
+    document.getElementById("work-list").appendChild(d);
+  }
+  addEntry();
+  document.getElementById("add").addEventListener("click", addEntry);
+
+  // Decoys first, as on iHeartMedia's Workday: "U-SQL" and "PostgreSQL" are not SQL, "Tableau Prep" is not Tableau.
+  const skills = ["Microsoft Excel", "Power BI", "U-SQL", "PostgreSQL", "SQL (Programming Language)", "Tableau Prep", "Tableau (Software)", "AI Automation", "Python", "Java", "Salesforce"];
+  window.__chips = [];
+  const sk = document.getElementById("sk"), list = document.getElementById("sk-list");
+  sk.addEventListener("input", () => {
+    const q = sk.value.toLowerCase(); list.innerHTML = "";
+    const hits = q ? skills.filter((s) => s.toLowerCase().includes(q)) : [];
+    for (const s of hits) {
+      const o = document.createElement("div"); o.setAttribute("role", "option"); o.textContent = s;
+      o.onclick = () => {
+        window.__chips.push(s);
+        const chip = document.createElement("span"); chip.dataset.automationId = "selectedItem"; chip.textContent = s;
+        document.getElementById("chips").append(chip);
+        sk.value = ""; list.hidden = true; list.replaceChildren();
+      };
+      list.appendChild(o);
+    }
+    list.hidden = !hits.length;
+  });
+  window.__nextClicked = false;
+  document.getElementById("next").addEventListener("click", () => { window.__nextClicked = true; });
+</script>

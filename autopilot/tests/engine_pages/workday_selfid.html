@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday Application Questions + Self Identify test</title>
+<!-- Modeled on the live Lummus Technology Workday pages: a required start date, a business-area
+     checkbox group, then Self Identify with disability checkboxes, Employee ID, Name and a signature date. -->
+<style>body{font:14px system-ui;max-width:700px;margin:20px auto} .fld{margin:10px 0} input[data-automation-id^=dateSection]{width:50px}</style>
+
+<h2>Application Questions</h2>
+<div class="fld" role="group" aria-labelledby="startL" data-automation-id="formField-startDate">
+  <label id="startL">When are you available to start?<abbr>*</abbr></label>
+  <div data-automation-id="dateInputWrapper"><input id="sm" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton"><input id="sd" data-automation-id="dateSectionDay-input" aria-label="Day" role="spinbutton"><input id="sy" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div>
+</div>
+<fieldset class="fld" id="areas"><legend>Which business area(s) are you most interested in?<abbr>*</abbr></legend>
+  <label><input type="checkbox" id="a-hr"> Human Resources</label>
+  <label><input type="checkbox" id="a-fin"> Finance</label>
+  <label><input type="checkbox" id="a-it"> IT / AI</label>
+  <label><input type="checkbox" id="a-legal"> Legal</label>
+  <label><input type="checkbox" id="a-proc"> Procurement</label>
+</fieldset>
+
+<div data-automation-id="selfIdentifyPage">
+<h2>Self Identify</h2>
+<h3>Voluntary Self-Identification of Disability</h3>
+<div class="fld"><label for="nm">Name<abbr>*</abbr></label><input id="nm" data-automation-id="name"></div>
+<div class="fld" role="group" aria-labelledby="dateL" data-automation-id="formField-dateSignedOn">
+  <label id="dateL">Date<abbr>*</abbr></label>
+  <div data-automation-id="dateInputWrapper"><input id="dm" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton"><input id="dd" data-automation-id="dateSectionDay-input" aria-label="Day" role="spinbutton"><input id="dy" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div>
+</div>
+<div class="fld"><label for="emp">Employee ID (if applicable)</label><input id="emp" data-automation-id="employeeId"></div>
+<fieldset class="fld"><legend>Please check one of the boxes below:<abbr>*</abbr></legend>
+  <label><input type="checkbox" id="dis-yes"> Yes, I have a disability, or have had one in the past</label>
+  <label><input type="checkbox" id="dis-no"> No, I do not have a disability and have not had one in the past</label>
+  <label><input type="checkbox" id="dis-dec"> I do not want to answer</label>
+</fieldset>
+</div>

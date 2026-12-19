@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Talent community question (Intuit shape)</title>
+<!-- Live Intuit form, 2026-11-20: the question is a paragraph above the radios, and the radio group's own legend holds
+     only the required "*", so the report showed the question as "*" and nothing matched. -->
+<form>
+  <label for="first">First name</label><input id="first">
+  <h2>Join Intuit's Talent Community</h2>
+  <p>By joining our talent community, you will learn about future job opportunities that best match your skills and interests,
+    personalized career content, including occasional Intuit newsletters, and exclusive invites to virtual and in-person events.
+    Would you like to join Intuit's Talent Community?*</p>
+  <fieldset><legend>*</legend>
+    <div><input type="radio" name="tc" id="tc-yes" required><label for="tc-yes">Yes</label></div>
+    <div><input type="radio" name="tc" id="tc-no" required><label for="tc-no">No</label></div>
+  </fieldset>
+  <label for="last">Last name</label><input id="last">
+</form>

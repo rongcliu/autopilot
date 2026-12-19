@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Commissions Analyst - Greenhouse</title><link rel="stylesheet" href="style.css"></head><body>
+<!-- Brex's Greenhouse questions as captured live. The follow-up box is the real markup; the parent
+     question is a plain select here (Greenhouse draws it with react-select) with the same label. The follow-up
+     repeats the parent's words instead of saying "If yes", and is required: after No it must get "N/A". -->
+<h1>Commissions Analyst</h1>
+<form id="f" onsubmit="return false">
+<div class="select__container"><label id="question_39538474002-label" for="question_39538474002" class="label select__label">Do you currently, or have you previously, worked at Capital One or a company acquired by Capital One as an employee, contractor, consultant, or temp? (For example Capital One Bank, N.A., Capital One Services, Inc., Chevy Chase Bank, Discover, Hibernia, ING Direct, North Fork Bank)<span aria-hidden="true">*</span></label>
+<select id="question_39538474002" required aria-required="true"><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+<div class="input-wrapper"><label id="question_39538475002-label" for="question_39538475002" class="label label">If you currently work, or have previously worked, at Capital One or a company acquired by Capital One, please provide your Employee ID (EID). This information is required for former/current employees.<span aria-hidden="true">*</span></label><input id="question_39538475002" class="input input__single-line" aria-label="If you currently work, or have previously worked, at Capital One or a company acquired by Capital One, please provide your Employee ID (EID). This information is required for former/current employees." aria-describedby="question_39538475002-description question_39538475002-error question_39538475002-help" aria-invalid="false" aria-errormessage="question_39538475002-error" aria-required="true" type="text" maxlength="255" value=""></div>
+<button type="button" id="submit">Submit application</button>
+</form>
+<script>submit.onclick = () => { localStorage.submitted = '1'; };</script>
+</body></html>

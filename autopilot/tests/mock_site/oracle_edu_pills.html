@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle education with buttons</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Digital Strategy Intern - Acme Luxury</h1>
+<!-- Like Hermès's Oracle page: its Country lists and the Educational Institution list show nothing until real keys are
+     pressed in them (typing set by script is ignored), and the Education form draws Degree (1-9) and Status as rows of
+     buttons. ADD EDUCATION under the form saves it only with a Degree and a school picked from the list. -->
+<div id="countries"></div>
+<section id="edu"><h3>Education</h3><p>Please provide details about your education.</p><ul id="edulist"></ul>
+  <div id="eduform"></div><button type="button" id="addedu" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Education</button></section>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const saved = { edu: [], country: "", residence: "" };
+function keyCombo(holder, label, opts) {
+  // a list that filters only on real key presses (isTrusted keyup); clicking it opens an empty list
+  const id = "k" + Math.random().toString(36).slice(2, 8);
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `<span id="${id}l">${label}</span><input id="${id}" role="combobox" aria-autocomplete="list" aria-labelledby="${id}l">` +
+    `<button type="button" aria-label="Open the drop-down list for ${label.split(" ").pop()}.">v</button><ul role="listbox"></ul>`;
+  holder.appendChild(wrap);
+  const inp = wrap.querySelector("input"), list = wrap.querySelector("ul");
+  inp.addEventListener("input", () => { delete inp.dataset.picked; });
+  inp.addEventListener("keyup", (e) => {
+    if (!e.isTrusted) return;
+    list.innerHTML = ""; const q = inp.value.toLowerCase();
+    if (!q) return;
+    opts.filter((o) => o.toLowerCase().includes(q)).forEach((o) => { const li = document.createElement("li");
+      li.setAttribute("role", "option"); li.textContent = o;
+      li.onclick = () => { inp.value = o; inp.dataset.picked = o; list.innerHTML = ""; }; list.appendChild(li); });
+  });
+  return () => inp;
+}
+function plain(form, label, name) {
+  const id = "p" + Math.random().toString(36).slice(2, 8);
+  const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+  const box = document.createElement("div"); box.innerHTML = `<input id="${id}" name="${name}">`;
+  form.append(l, box); return () => document.getElementById(id);
+}
+function pills(form, label, choices) {
+  const p = document.createElement("p"); p.textContent = label; form.appendChild(p);
+  const row = document.createElement("div"); form.appendChild(row);
+  let chosen = "";
+  choices.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.setAttribute("aria-pressed", "false");
+    // a second click switches a button off again
+    b.onclick = () => { const on = chosen === c; chosen = on ? "" : c;
+      row.querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", String(!on && x === b)); x.className = !on && x === b ? "selected" : ""; }); };
+    row.appendChild(b); });
+  return () => chosen;
+}
+const COUNTRIES = ["Canada", "France", "United Kingdom", "United States", "United States Minor Outlying Islands"];
+const country = keyCombo(countries, "Country *", COUNTRIES);
+const residence = keyCombo(countries, "What is your current country of residence? *", COUNTRIES);
+addedu.onclick = () => {
+  const f = eduform; f.innerHTML = "";
+  const degree = pills(f, "Degree *", ["1 - Vocational Qualification", "2 - High School Diploma / A Levels", "3 - Second-Year University Level",
+    "4 - Bachelor's Degree", "5 - Master's Degree", "6 - Doctorate/PhD", "7 - MBA", "8 - Self-taught", "9 - Other"]);
+  const major = plain(f, "Major", "major");
+  const school = keyCombo(f, "Educational Institution", ["Rider University", "Northfield University - Westport",
+    "Northfield University - Eastport", "Northfield University - Newark"]);
+  const area = plain(f, "Area of Study", "areaOfStudy");
+  const status = pills(f, "Status", ["Equivalent", "In Progress", "Validated"]);
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "CANCEL"; cancel.onclick = () => f.innerHTML = "";
+  const save = document.createElement("button"); save.type = "button"; save.style.textTransform = "uppercase";
+  save.innerHTML = '<span class="icon" style="display:none">check</span>Add Education';
+  save.onclick = () => {
+    const v = { degree: degree(), school: school().dataset.picked || "", major: major().value, area: area().value, status: status() };
+    if (!v.degree || !v.school) { err.textContent = "The Degree field is required."; return; }
+    saved.edu.push(v); const li = document.createElement("li"); li.textContent = v.school + ", " + v.degree; edulist.appendChild(li);
+    f.innerHTML = ""; err.textContent = "";
+  };
+  f.append(cancel, save);
+};
+next.onclick = () => {
+  saved.country = country().dataset.picked || ""; saved.residence = residence().dataset.picked || "";
+  if (!saved.country || !saved.residence) { err.textContent = "Fill in the required fields."; return; }
+  sessionStorage.edupills = JSON.stringify(saved); location.href = "step3.html";
+};
+</script>
+</body></html>

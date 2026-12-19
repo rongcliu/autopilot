@@ -1,0 +1,219 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Zoetis Workday My Experience</title>
+<!-- Zoetis Workday, step 2 of 6, captured 2026-11-19. Entry and widget behavior is simulated locally. -->
+<style>
+  body { font: 14px system-ui; max-width: 700px; margin: 20px auto }
+  h4, h5, fieldset { margin: 8px 0 }
+  [role=group] > [role=group] { padding: 8px; border: 1px solid #ccc }
+  label { display: block }
+  [data-automation-id^=formField-] { margin: 6px 0 }
+  [data-automation-id=dateInputWrapper] { display: flex; gap: 5px }
+  input[role=spinbutton] { width: 45px }
+</style>
+<h3>My Experience</h3>
+<div role="group" aria-labelledby="work-heading">
+  <h4 id="work-heading">Work Experience</h4>
+  <button type="button" id="add-work" data-automation-id="add-button">Add Another</button>
+</div>
+
+<div role="group" aria-labelledby="education-heading">
+  <h4 id="education-heading">Education</h4>
+  <button type="button" id="add-education" data-automation-id="add-button">Add</button>
+</div>
+
+<div role="group" aria-labelledby="skills-heading">
+  <h4 id="skills-heading">Skills</h4>
+  <div data-automation-id="formField-skills">
+    <label for="skills">Type to Add Skills</label>
+    <div data-automation-id="multiSelectContainer">
+      <ul data-automation-id="selectedItemList" role="listbox" hidden></ul>
+      <div data-automation-id="multiselectInputContainer"><input type="text" id="skills"></div>
+    </div>
+  </div>
+</div>
+
+<div role="group" aria-labelledby="resume-heading">
+  <h4 id="resume-heading">Resume/CV</h4>
+  <div><div><div><div>
+    <div data-automation-id="formField-">
+      <label for="file-picker">Upload a file (5MB max)</label>
+      <div data-automation-id="attachments-FileUpload">
+        <div data-automation-id="file-upload-drop-zone">
+          <button type="button" data-automation-id="select-files">Select files</button>
+          <input type="file" id="file-picker" data-automation-id="file-upload-input-ref" accept=".pdf" hidden>
+          <div id="attachment"></div>
+        </div>
+      </div>
+    </div>
+  </div></div></div></div>
+</div>
+
+<div role="group" aria-labelledby="websites-heading">
+  <h4 id="websites-heading">Websites</h4>
+  <button type="button" id="add-websites" data-automation-id="add-button">Add</button>
+</div>
+
+<div role="group" aria-labelledby="social-heading">
+  <h4 id="social-heading">Social Network URLs</h4>
+  <div data-automation-id="formField-linkedInAccount">
+    <label for="linkedin">LinkedIn</label><input type="url" id="linkedin">
+  </div>
+</div>
+
+<script>
+const byId = (id) => document.getElementById(id);
+const dateSegment = (id, part, display) => `
+  ${display ? `<div data-automation-id="dateSection${part}-display" aria-hidden="true"></div>` : ""}
+  <input type="text" id="${id}" data-automation-id="dateSection${part}-input" role="spinbutton" aria-label="${part}">`;
+const dateField = (field, label, year, month) => `
+  <div data-automation-id="formField-${field}">
+    <fieldset><legend>${label}</legend>
+      <div data-automation-id="dateInputWrapper" role="group">
+        ${month ? dateSegment(month, "Month", true) : ""}
+        ${dateSegment(year, "Year", !!month)}
+        ${month ? '<div data-automation-id="dateIcon" role="button" aria-label="Open calendar"></div>' : ""}
+      </div>
+    </fieldset>
+  </div>`;
+
+document.addEventListener("input", ({ target }) => {
+  if (!target.matches('input[role=spinbutton]') || !/^\d+$/.test(target.value)) return;
+  const value = String(Number(target.value));
+  target.value = value;
+  target.setAttribute("aria-valuenow", value);
+  const display = target.previousElementSibling;
+  if (display) display.textContent = value.padStart(target.getAttribute("aria-label") === "Month" ? 2 : 4, "0");
+});
+
+const addWork = byId("add-work");
+const zeroWork = new URLSearchParams(location.search).has("zeroWork");
+let workCount = 0;
+function addWorkEntry() {
+  const n = ++workCount, entry = document.createElement("div");
+  entry.setAttribute("role", "group");
+  entry.setAttribute("aria-labelledby", `work-${n}-heading`);
+  const endDate = dateField("endDate", "To*", `to-year-${n}`, `to-month-${n}`);
+  entry.innerHTML = `
+    <div><div><h5 id="work-${n}-heading">Work Experience ${n}</h5></div><button type="button">Delete</button></div>
+    <div data-automation-id="formField-jobTitle"><label for="title-${n}">Job Title*</label><input type="text" id="title-${n}"></div>
+    <div data-automation-id="formField-companyName"><label for="company-${n}">Company*</label><input type="text" id="company-${n}"></div>
+    <div data-automation-id="formField-location"><label for="location-${n}">Location</label><input type="text" id="location-${n}"></div>
+    <div data-automation-id="formField-currentlyWorkHere">
+      <label><input type="checkbox" id="current-${n}"> I currently work here</label>
+    </div>
+    ${dateField("startDate", "From*", `from-year-${n}`, `from-month-${n}`)}
+    ${endDate}
+    <div data-automation-id="formField-roleDescription"><label for="description-${n}">Role Description</label><textarea id="description-${n}"></textarea></div>`;
+  addWork.before(entry);
+  if (zeroWork) {
+    // Model an input remount when a newly added entry commits its company value.
+    byId(`company-${n}`).addEventListener("change", () => queueMicrotask(() => {
+      const title = byId(`title-${n}`), replacement = title.cloneNode();
+      replacement.value = title.value;
+      title.replaceWith(replacement);
+    }), { once: true });
+  }
+  byId(`current-${n}`).addEventListener("change", (event) => {
+    const end = entry.querySelector("[data-automation-id=formField-endDate]");
+    if (event.target.checked) end?.remove();
+    else if (!end) entry.lastElementChild.insertAdjacentHTML("beforebegin", endDate);
+  });
+}
+if (zeroWork) {
+  addWork.textContent = "Add";
+  addWork.addEventListener("click", () => setTimeout(() => {
+    addWorkEntry();
+    addWork.textContent = "Add Another";
+  }, 35));
+} else {
+  for (let n = 0; n < 4; n++) addWorkEntry();
+  addWork.addEventListener("click", addWorkEntry);
+}
+
+// The prompt commits an exact match on legacy Enter keydown, even when the input has no option menu.
+window.promptEnters = [];
+function multiselect(input, choices, delay) {
+  const list = input.closest("[data-automation-id=multiSelectContainer]").querySelector("[data-automation-id=selectedItemList]");
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    window.promptEnters.push([input.id, event.keyCode, event.which]);
+    if (event.keyCode !== 13) return;
+    const choice = choices.find((text) => text.toLowerCase() === input.value.toLowerCase());
+    if (!choice) return;
+    setTimeout(() => {
+      const item = document.createElement("li");
+      item.setAttribute("data-automation-id", "menuItem");
+      item.innerHTML = `<div data-automation-id="selectedItem" role="option" aria-selected="true">
+        <p data-automation-id="promptOption"></p><button type="button" data-automation-id="DELETE_charm" aria-label="Remove"></button>
+      </div>`;
+      item.querySelector("p").textContent = choice;
+      list.append(item);
+      list.hidden = false;
+      input.value = "";
+    }, delay);
+  });
+}
+multiselect(byId("skills"), ["Microsoft Excel", "Power BI", "SQL", "Tableau", "AI Automation"], 35);
+
+const addEducation = byId("add-education");
+window.educationAdds = 0;
+addEducation.addEventListener("click", () => {
+  const n = ++window.educationAdds;
+  setTimeout(() => {
+    const entry = document.createElement("div");
+    entry.setAttribute("role", "group");
+    entry.setAttribute("aria-labelledby", `education-${n}-heading`);
+    entry.innerHTML = `
+      <div><div><h5 id="education-${n}-heading">Education ${n}</h5></div><button type="button">Delete</button></div>
+      <div data-automation-id="formField-schoolName"><label for="school-${n}">School or University*</label><input type="text" id="school-${n}"></div>
+      <div data-automation-id="formField-degree"><label id="degree-label-${n}">Degree*</label>
+        <button type="button" id="degree-${n}" aria-labelledby="degree-label-${n}" aria-haspopup="listbox" aria-controls="degree-options-${n}">Select One</button>
+      </div>
+      <div data-automation-id="formField-fieldOfStudy"><label for="study-${n}">Field of Study</label>
+        <div data-automation-id="multiSelectContainer">
+          <ul data-automation-id="selectedItemList" role="listbox" hidden></ul>
+          <div data-automation-id="multiselectInputContainer"><input type="text" id="study-${n}"></div>
+        </div>
+      </div>
+      <div data-automation-id="formField-gradeAverage"><label for="gpa-${n}">Overall Result (GPA)</label><input type="text" id="gpa-${n}"></div>
+      ${dateField("firstYearAttended", new URLSearchParams(location.search).has("requiredFrom") ? "From*" : "From", `edu-from-${n}`)}
+      ${dateField("lastYearAttended", "To (Actual or Expected)", `edu-to-${n}`)}`;
+    addEducation.before(entry);
+    addEducation.textContent = "Add Another";
+    multiselect(byId(`study-${n}`), ["Finance"], 950);
+    const degree = byId(`degree-${n}`);
+    degree.addEventListener("click", () => {
+      const id = `degree-options-${n}`, existing = byId(id);
+      if (existing) { existing.remove(); return; }
+      const list = document.createElement("ul");
+      list.id = id;
+      list.setAttribute("role", "listbox");
+      for (const label of ["Associates", "Bachelors", "Masters"]) {
+        const option = document.createElement("li");
+        option.setAttribute("role", "option");
+        option.textContent = label;
+        option.addEventListener("click", () => { degree.textContent = label; list.remove(); });
+        list.append(option);
+      }
+      degree.after(list);
+    });
+    byId(`school-${n}`).focus();
+  }, 35);
+});
+
+window.forbiddenClicks = [];
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button?.id === "add-websites" || button?.textContent === "Delete") window.forbiddenClicks.push(button.textContent);
+});
+window.uploads = [];
+byId("file-picker").addEventListener("change", (event) => {
+  const name = event.target.files[0]?.name;
+  if (!name) return;
+  window.uploads.push(event.target.id);
+  const attachment = byId("attachment");
+  attachment.setAttribute("data-automation-id", "file-upload-successful");
+  attachment.textContent = name;
+});
+</script>

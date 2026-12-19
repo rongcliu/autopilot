@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Greenhouse-style form (Robinhood shape)</title>
+<!-- Live Robinhood Greenhouse form, 2026-11-20: a city list with several Fairviews (an Australian one was picked),
+     education end date split into "End date month" and "End date year", race with "East Asian", and a military
+     question whose No option says "never served". -->
+<form>
+  <label for="city">Location (City)*</label>
+  <select id="city" required><option value="">Select...</option>
+    <option>Fairview, South Australia, Australia</option><option>Fairview, Nova Scotia, Canada</option>
+    <option>Fairview, New Jersey, United States</option><option>Fairview, Massachusetts, United States</option></select>
+  <label for="city2">City</label>
+  <select id="city2"><option value="">Select...</option>
+    <option>Fairview, South Australia, Australia</option><option>Fairview, Tasmania, Australia</option></select>
+  <fieldset id="edu"><legend>Education</legend>
+    <label for="school">School*</label><input id="school" value="Northfield University - Eastport">
+    <label for="degree">Degree*</label><input id="degree" value="Bachelor's Degree">
+    <label for="endm">End date month*</label>
+    <select id="endm" required><option value="">Select...</option>
+      <option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option>
+      <option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select>
+    <label for="endy">End date year*</label><input id="endy" type="number" required>
+    <label for="endy2">End date*</label><input id="endy2" type="number" required>
+  </fieldset>
+  <label for="race">What is your race or ethnicity?*</label>
+  <select id="race" required><option value="">Select...</option><option>American Indian or Alaskan Native</option>
+    <option>Black or African American</option><option>East Asian</option><option>Hispanic or Latinx</option><option>South Asian</option>
+    <option>Southeast Asian</option><option>White</option><option>I don't wish to answer</option></select>
+  <label for="mil">What is your military status?*</label>
+  <select id="mil" required><option value="">Select...</option><option>I am on active duty</option>
+    <option>I am part of the national guard or on reserve</option><option>I have never served in the military</option>
+    <option>I am a veteran</option><option>I don't wish to answer</option></select>
+</form>

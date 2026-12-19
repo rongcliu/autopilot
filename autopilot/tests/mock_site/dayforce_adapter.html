@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Audit and Risk Management Intern - Dayforce</title><link rel="stylesheet" href="style.css">
+<style>.ant-select-dropdown{position:absolute;border:1px solid #999;background:#fff;z-index:5} .rc-virtual-list-holder{max-height:120px;overflow:auto}
+.ant-select-item-option{height:24px;padding:2px 6px;cursor:pointer} .ant-select-selection-search-input{opacity:0;position:absolute;width:10px}
+.ant-select-selector{border:1px solid #999;min-height:24px;width:300px;cursor:pointer}</style></head><body>
+<!-- Dayforce's candidate form as captured live (Midwest BankCentre, 2026-12-13): field ids jobPostingApplication_<section>_<name>,
+     Ant Design selects (.ant-select > .ant-select-selector, an opacity-0 search input, rows .ant-select-item-option[title] drawn
+     a few at a time in .rc-virtual-list-holder, the choice in .ant-select-selection-item), and a References block whose
+     First Name / Email once got Alex's own. The script only stands in for Ant Design's select. -->
+<h1>Summer Internship Program - Audit and Risk Management Intern</h1>
+<form id="f" onsubmit="return false">
+<div class="ant-form-item"><div class="ant-row ant-form-item-row"><div class="ant-col ant-form-item-label"><label for="jobPostingApplication_personalInfo_firstName" class="ant-form-item-required" title="First Name">First Name</label></div>
+<div class="ant-col ant-form-item-control"><input maxlength="128" id="jobPostingApplication_personalInfo_firstName" aria-required="true" class="ant-input" type="text" value=""></div></div></div>
+<div class="ant-form-item"><div class="ant-row ant-form-item-row"><div class="ant-col ant-form-item-label"><label for="jobPostingApplication_personalInfo_email" class="ant-form-item-required" title="Email Address">Email Address</label></div>
+<div class="ant-col ant-form-item-control"><input maxlength="128" id="jobPostingApplication_personalInfo_email" aria-required="true" class="ant-input" type="text" value=""></div></div></div>
+<div class="ant-form-item" id="countryItem"></div>
+<div class="ant-form-item" id="stateItem"></div>
+<h3>References</h3>
+<form test-id="reference-record" id="reference-0">
+<div class="ant-form-item"><div class="ant-row ant-form-item-row"><div class="ant-col ant-form-item-label"><label for="jobPostingApplication_reference_0_firstName" title="First Name">First Name</label></div>
+<div class="ant-col ant-form-item-control"><input maxlength="128" id="jobPostingApplication_reference_0_firstName" class="ant-input" type="text" value=""></div></div></div>
+<div class="ant-form-item"><div class="ant-row ant-form-item-row"><div class="ant-col ant-form-item-label"><label for="jobPostingApplication_reference_0_email" title="Email">Email</label></div>
+<div class="ant-col ant-form-item-control"><input maxlength="128" id="jobPostingApplication_reference_0_email" class="ant-input" type="text" value=""></div></div></div>
+</form>
+<button type="button" id="next">Submit application</button>
+</form>
+<script>
+function antSelect(host, id, label, options, required) {
+  host.innerHTML = '<div class="ant-row ant-form-item-row"><div class="ant-col ant-form-item-label"><label for="' + id + '" class="' + (required ? "ant-form-item-required" : "") + '" title="' + label + '">' + label + '</label></div>' +
+    '<div class="ant-col ant-form-item-control"><div class="ant-select ant-select-outlined ant-select-single ant-select-show-arrow ant-select-show-search"><div class="ant-select-selector"><span class="ant-select-selection-wrap"><span class="ant-select-selection-search">' +
+    '<input id="' + id + '" autocomplete="off" class="ant-select-selection-search-input" role="combobox" aria-haspopup="listbox" aria-autocomplete="list" type="search" value=""></span></span></div></div></div></div>';
+  const sel = host.querySelector(".ant-select"), input = host.querySelector("input");
+  const close = () => document.querySelectorAll(".ant-select-dropdown").forEach((d) => d.remove());
+  const draw = () => {
+    close();
+    const dd = document.createElement("div"); dd.className = "ant-select-dropdown";
+    const holder = document.createElement("div"); holder.className = "rc-virtual-list-holder"; dd.appendChild(holder);
+    const inner = document.createElement("div"); holder.appendChild(inner);
+    const q = input.value.toLowerCase();
+    const rows = options.filter((t) => !q || t.toLowerCase().includes(q));
+    inner.style.height = rows.length * 24 + "px"; inner.style.position = "relative";
+    const paint = () => {     // only the rows in view are drawn, like Ant Design's virtual list
+      inner.innerHTML = "";
+      const first = Math.floor(holder.scrollTop / 24);
+      rows.slice(first, first + 6).forEach((t, k) => {
+        const o = document.createElement("div"); o.className = "ant-select-item ant-select-item-option"; o.title = t; o.textContent = t;
+        o.style.position = "absolute"; o.style.top = (first + k) * 24 + "px"; o.style.width = "100%";
+        o.onmousedown = (e) => e.preventDefault();
+        o.onclick = () => {
+          sel.querySelectorAll(".ant-select-selection-item").forEach((x) => x.remove());
+          const v = document.createElement("span"); v.className = "ant-select-selection-item"; v.title = t; v.textContent = t;
+          sel.querySelector(".ant-select-selection-wrap").appendChild(v); input.value = ""; close();
+        };
+        inner.appendChild(o);
+      });
+    };
+    holder.addEventListener("scroll", paint);
+    document.body.appendChild(dd);
+    const r = sel.getBoundingClientRect(); dd.style.left = r.left + "px"; dd.style.top = (r.bottom + scrollY) + "px"; dd.style.width = r.width + "px";
+    paint();
+  };
+  sel.querySelector(".ant-select-selector").addEventListener("click", () => { input.focus(); draw(); });
+  input.addEventListener("input", draw);
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+}
+const COUNTRIES = ["Afghanistan", "Albania", "Algeria", "Canada", "Mexico", "United Kingdom", "United States Minor Outlying Islands", "United States of America", "Uruguay"];
+const STATES = ["Alabama", "Alaska", "Arizona", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York"];
+antSelect(countryItem, "jobPostingApplication_personalInfo_countryCode", "Country", COUNTRIES, true);
+antSelect(stateItem, "jobPostingApplication_personalInfo_stateCode", "State/Province", STATES, true);
+next.onclick = () => { localStorage.submitted = "1"; };
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+# --- Secrets ---
+.env
+*.env
+!.env.example
+gmail_token.json
+gmail_credentials.json
+*.pem
+*.key
+credentials*.json
+token*.json
+*vault*
+
+# --- Local data: sign-ins, tracker, history, tailored resumes ---
+.local/
+
+# --- Personal data (only the example profile is shared) ---
+profile/*
+!profile/profile.example.yaml
+!profile/companies.json
+!profile/career_boards.json
+*.pdf
+*.docx
+# the made-up test person's files are part of the repo
+!autopilot/tests/fixture_profile/**
+
+# --- Build tools, dependencies, caches ---
+autopilot/resume_builder/tectonic/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# --- OS / editor ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

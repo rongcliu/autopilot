@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle style questions</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1><h2>Application Questions</h2>
+<!-- Oracle-style Yes/No questions: pill buttons, not radio buttons. Picking one marks it selected by class. -->
+<p id="formtitle" hidden>Job application form</p>
+<div aria-labelledby="formtitle"><div id="qs"></div></div>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const QS = ["Will you require sponsorship and/or visa transfer at any point in the future for employment?",
+            "Do you require sponsorship and/or visa transfer for employment?",
+            "Have you ever been excluded from participation in Medicare, Medicaid, or any other government health care program?",
+            "What is your badge number status?"];
+const picked = {};
+QS.forEach((q, i) => {
+  const wrap = document.createElement("div"); wrap.className = "cx-question";
+  const lab = document.createElement("div"); lab.className = "cx-label"; lab.innerHTML = q + ' <span class="req">*</span>';
+  const pills = document.createElement("div"); pills.className = "cx-select-pills";
+  ["Yes", "No"].forEach((t) => {
+    const li = document.createElement("span"); const b = document.createElement("button"); b.type = "button";
+    b.className = "cx-select-pill"; b.textContent = t;
+    // a second click switches it off, like Oracle's pills
+    b.onclick = () => { const on = picked[i] === t; picked[i] = on ? "" : t;
+      pills.querySelectorAll("button").forEach((x) => x.classList.toggle("cx-select-pill--selected", !on && x === b)); };
+    li.appendChild(b); pills.appendChild(li);
+  });
+  wrap.append(lab, pills); qs.appendChild(wrap);
+});
+next.onclick = () => {
+  if (QS.some((_, i) => !picked[i])) { err.textContent = "Please answer all required questions."; return; }
+  sessionStorage.pills = JSON.stringify(picked);
+  location.href = "step3.html";
+};
+</script>
+</body></html>

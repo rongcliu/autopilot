@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Internship - Consolidations</title><link rel="stylesheet" href="style.css">
+<style>.cx-select__list{border:1px solid #999;max-height:200px;overflow:auto} [role=option]{padding:3px;cursor:pointer} .hidden{display:none}</style></head><body>
+<!-- Oracle Recruiting's cx-select boxes as captured live (Tiffany & Co., 2026-12-13): <input class="cx-select-input"
+     role=combobox id="<name>-<n>">, rows in <div role=listbox id="<id>-listbox"> as role=option items, and the
+     address boxes appearing only once Country is chosen (that is how they were left empty once). The script only
+     stands in for Oracle's Knockout list component: typing filters, a click writes the choice into the box. -->
+<h1>Internship - Consolidations</h1>
+<div id="rows"></div>
+<button type="button" id="next">Next</button>
+<script>
+const LISTS = {
+  "country-18": ["United States Minor Outlying Islands", "United States", "United Kingdom"],
+  "addressLine1-26": ["12 Maple Street, Fairview Township, NJ 07990", "12 Maple Street, Fairview Township, NJ 07990"],
+  "postalCode-28": ["07990, Fairview Township, Greene, NJ", "07991, Lakeside, Greene, NJ"],
+  "city-29": ["Fairview Township, Greene, NJ", "Fairview, Plymouth, MA"],
+  "region2-30": ["NJ", "NY", "MA"],
+  "region1-31": ["Greene, NJ", "Atlantic, NJ", "Bergen, NJ"],
+};
+const LABELS = { "country-18": "Country", "addressLine1-26": "Address Line 1", "postalCode-28": "ZIP Code",
+  "city-29": "City", "region2-30": "State", "region1-31": "County" };
+function addRow(id, hidden) {
+  const row = document.createElement("div"); row.className = "input-row" + (hidden ? " hidden addr" : "");
+  row.innerHTML = '<label for="' + id + '" class="input-row__label">' + LABELS[id] + ' *</label>' +
+    '<div class="cx-select-container"><div class="input-field-container"><div class="input-field-container__left">' +
+    '<input autocomplete="none" name="' + id.split("-")[0] + '" id="' + id + '" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="' + id + '-listbox" aria-required="true" class="cx-select-input "></div></div></div>';
+  rows.appendChild(row);
+  const input = row.querySelector("input");
+  const show = () => {
+    document.querySelectorAll(".cx-select__list").forEach((l) => l.remove());
+    const lb = document.createElement("div"); lb.setAttribute("role", "listbox"); lb.id = id + "-listbox"; lb.className = "cx-select__list";
+    const q = input.value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    LISTS[id].filter((t) => !q || t.toLowerCase().replace(/[^a-z0-9]/g, "").includes(q.slice(0, 6))).forEach((t, k) => {
+      const o = document.createElement("div"); o.setAttribute("role", "option"); o.id = id + "-listitem-" + k; o.className = "cx-select__list-item";
+      o.innerHTML = '<div class="cx-select__list-item-container"><span class="cx-select__list-item--content">' + t + "</span></div>";
+      o.onmousedown = (e) => e.preventDefault();
+      o.onclick = () => {
+        input.value = id.startsWith("addressLine1") ? t.split(",")[0] : id.startsWith("postalCode") ? t.split(",")[0] : t.split(",")[0];
+        lb.remove();
+        if (id === "country-18" && t === "United States") document.querySelectorAll(".addr").forEach((r) => setTimeout(() => r.classList.remove("hidden"), 400));
+      };
+      lb.appendChild(o);
+    });
+    row.appendChild(lb);
+  };
+  input.addEventListener("click", show);
+  input.addEventListener("input", show);
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".cx-select__list").forEach((l) => l.remove()); });
+}
+addRow("country-18", false);
+["addressLine1-26", "postalCode-28", "city-29", "region2-30", "region1-31"].forEach((id) => addRow(id, true));
+next.onclick = () => {
+  sessionStorage.cx = JSON.stringify(Object.fromEntries(Object.keys(LISTS).map((id) => [id.split("-")[0], document.getElementById(id).value])));
+  location.href = "step3.html";
+};
+</script>
+</body></html>

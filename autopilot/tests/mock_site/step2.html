@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Step 2 of 3 - Application Questions</title><link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"JobPosting","title":"Finance Intern","hiringOrganization":{"@type":"Organization","name":"Acme Analytics"}}</script></head><body>
+<h1>Finance Intern - Acme Analytics</h1><h2>Step 2 of 3: Application Questions</h2>
+<form id="f" novalidate>
+<fieldset><legend>Are you legally authorized to work in the United States? <span class="req">*</span></legend>
+<label style="display:inline"><input type="radio" name="auth" value="Yes" required> Yes</label>
+<label style="display:inline"><input type="radio" name="auth" value="No"> No</label></fieldset>
+<label for="sp">Will you now or in the future require sponsorship for employment visa status? <span class="req">*</span></label>
+<select id="sp" name="sponsor" required><option value="">Select</option><option>Yes</option><option>No</option></select>
+<label for="proj">Describe a project where you used data to change a decision. <span class="req">*</span></label>
+<textarea id="proj" name="project" required maxlength="1500"></textarea>
+<label for="why">Why do you want to intern at Acme Analytics? <span class="req">*</span></label>
+<textarea id="why" name="why" required maxlength="1500"></textarea>
+<label for="team">Which team would you most like to join? <span class="req">*</span></label>
+<select id="team" name="team" required><option value="">Select</option><option>FP&amp;A</option><option>Treasury</option><option>Corporate Development</option></select>
+<label for="badge">Badge number of the recruiter who contacted you <span class="req">*</span></label>
+<input type="text" id="badge" name="badge" required>
+<div id="cap"></div>
+<div id="err" class="err" role="alert"></div>
+<button type="button" onclick="history.back()">Back</button>
+<button type="button" id="next">Save and Continue</button>
+</form>
+<script>
+const qs = new URLSearchParams(location.search);
+if (qs.get('captcha') === '1') {
+  cap.innerHTML = '<iframe id="rc" src="/fake/recaptcha/api2/anchor?k=test" width="304" height="78" style="border:1px solid #ccc"></iframe>';
+}
+const stuck = qs.get('stuck') === '1';
+next.onclick = () => {
+  if (document.getElementById('rc')) { err.textContent = 'Please complete the CAPTCHA.'; return; }
+  const missing = [...document.querySelectorAll('[required]')].filter(e => e.type === 'radio' ? !document.querySelector('input[name="' + e.name + '"]:checked') : !e.value.trim());
+  if (missing.length) { err.textContent = 'Please answer every required question.'; return; }
+  if (stuck && !window.__unstick) { err.textContent = 'Something went wrong saving this page. Please try again.'; return; }
+  sessionStorage.step2 = JSON.stringify({ auth: document.querySelector('input[name=auth]:checked').value, sp: sp.value, proj: proj.value, why: why.value, team: team.value, badge: badge.value });
+  location.href = 'step3.html' + location.search;
+};
+</script></body></html>

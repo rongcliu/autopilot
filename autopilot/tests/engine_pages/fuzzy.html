@@ -1,0 +1,246 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fuzzy form choices</title>
+<style>
+  body { font: 14px system-ui; }
+  label { display: block; margin-top: 8px; }
+  [role=option] { padding: 4px; }
+  .iti__selected-flag { display: inline-block; min-width: 2em; border: 1px solid; }
+</style>
+
+<label for="school--0">School (async)</label>
+<div class="select-shell" id="school-shell">
+  <div class="select__control">
+    <span class="select__single-value"></span>
+    <input id="school--0" class="select__input" role="combobox" aria-autocomplete="list" aria-controls="school-options" aria-expanded="false">
+    <button type="button" aria-label="Toggle flyout">▾</button>
+  </div>
+</div>
+
+<div id="native-choices"></div>
+
+<label for="city-search">City (plain combobox)</label>
+<input id="city-search" role="combobox" aria-owns="city-results">
+<div id="city-results" role="listbox" hidden></div>
+
+<div class="phone-input">
+  <div class="phone-input__country">
+    <label id="country-label" for="country">Country</label>
+    <div class="select__container select-shell" id="country-shell">
+      <div class="select__control">
+        <span class="select__single-value"></span>
+        <input id="country" role="combobox" aria-labelledby="country-label" aria-autocomplete="list" aria-expanded="false">
+        <button type="button" aria-label="Toggle flyout">▾</button>
+      </div>
+      <input hidden role="combobox" aria-controls="foreign-list">
+      <div id="foreign-list" role="listbox"><div role="option">United States</div></div>
+    </div>
+  </div>
+  <div class="iti">
+    <div class="iti__dropdown-content" hidden>
+      <input role="combobox" aria-label="Search" aria-controls="iti-countries">
+      <ul class="iti__country-list" id="iti-countries" role="listbox" aria-label="List of countries">
+        <li class="iti__country" role="option" data-country-code="us">United States+1</li>
+      </ul>
+    </div>
+    <label for="phone">Phone Number</label><input id="phone" type="tel">
+  </div>
+</div>
+
+<div id="react-value-cases"></div>
+
+<label id="flag-label">Country (flag picker)</label>
+<div class="iti">
+  <div class="iti__selected-flag" id="flag" role="combobox" aria-labelledby="flag-label" aria-controls="flag-list" tabindex="0" title="Select country">
+    <span class="iti__flag">⚑</span>
+  </div>
+  <ul class="iti__country-list" id="flag-list" role="listbox" hidden>
+    <li class="iti__country" role="option" data-country-code="ca">United States+1</li>
+    <li class="iti__country" role="option" data-country-code="us">États-Unis+1</li>
+  </ul>
+</div>
+
+<script>
+  const byId = (id) => document.getElementById(id);
+  const liveSchools = [
+    "Northfield, the State University of New Jersey - Westport",
+    "Northfield, the State University of New Jersey - Newark",
+    "Northfield, the State University of New Jersey - Eastport",
+  ];
+  const newJersey = (variant) => ["New York", "New Mexico", variant];
+  const choices = [
+    ["wrong-campus", "School (other campuses)", liveSchools.slice(0, 2)],
+    ["school-univ", "School (abbreviation)", ["Rowan University", "Northfield Univ. - Eastport"]],
+    ["school-dash", "School (en dash)", ["Rowan University", "Northfield University–Eastport"]],
+    ["school-mojibake", "School (misencoded en dash)", ["Rowan University", "Northfield University\u00e2\u20ac\u201cEastport"]],
+    ["school-uppercase", "School (uppercase)", ["Rowan University", "NORTHFIELD NEW EASTPORT"]],
+    ["school-typo", "School (typo)", ["Rowan University", "Northfield Eastport"]],
+    ["school-no-match", "School (unmatched)", ["Rowan University", "Harvard College", "New York College", "Princeton University"]],
+    ["state-code", "State (code)", newJersey("NJ")],
+    ["state-dotted", "State (dotted code)", newJersey("N.J.")],
+    ["state-long", "State (name and code)", newJersey("New Jersey (NJ)")],
+    ["state-tied", "State (equivalent options)", ["New York", "NJ", "New Mexico", "N.J.", "New Jersey (NJ)"]],
+    ["degree", "Degree", ["Bachelor of Arts", "Bachelor's Degree", "Bachelor of Science (BS)"]],
+    ["degree-dotted", "Degree (dotted code)", ["BA", "B.S."]],
+    // Alex is in Northfield Business School at Eastport: either answer is right, a Newark-only one is not.
+    ["school-rbs", "School (business school list)", ["Northfield Business School - Newark", "Northfield Business School - Newark and Eastport", "Northfield, the State University of New Jersey - Westport"]],
+    ["school-rbs-campus", "School (campus beside business school)", ["Northfield Business School - Newark", "Northfield, the State University of New Jersey - Eastport", "Northfield, the State University of New Jersey - Newark"]],
+  ];
+  {
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `<label for="college-within">Which college or school within the university are you enrolled in?</label><input id="college-within">`;
+    byId("native-choices").append(wrapper);
+  }
+  for (const [id, label, options] of choices) {
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `<label for="${id}">${label}</label><select id="${id}"><option value="">Select</option></select>`;
+    const select = wrapper.querySelector("select");
+    for (const text of options) select.add(new Option(text));
+    byId("native-choices").append(wrapper);
+  }
+
+  const picked = window.fuzzyPicked = Object.create(null);
+  const queries = window.fuzzyQueries = { school: [], city: [] };
+  const schoolToggles = window.fuzzySchoolToggles = [];
+  const school = byId("school--0"), city = byId("city-search"), country = byId("country");
+  function addFlag(node, code) {
+    const flag = document.createElement("div");
+    flag.className = `iti__flag iti__${code}`;
+    node.append(flag);
+  }
+  function addOption(menu, text, pick, flag) {
+    const option = document.createElement("div");
+    option.setAttribute("role", "option");
+    if (menu.classList.contains("select__menu")) option.className = "select__option";
+    if (flag) addFlag(option, flag);
+    option.append(text);
+    option.onmousedown = (event) => event.preventDefault();
+    option.onclick = () => pick(text);
+    menu.append(option);
+  }
+  function showNotice(menu) {
+    const notice = document.createElement("div");
+    notice.setAttribute("role", "status");
+    notice.textContent = "No options";
+    menu.append(notice);
+  }
+  function showReactMenu(input, shell, id, values) {
+    byId(id)?.remove();
+    const menu = document.createElement("div");
+    menu.className = "select__menu";
+    menu.id = id;
+    menu.setAttribute("role", "listbox");
+    if (!values) menu.textContent = "Loading…";
+    else if (!values.length) showNotice(menu);
+    for (const item of values || []) {
+      const { text, flag, display = text } = typeof item === "string" ? { text: item } : item;
+      addOption(menu, text, () => {
+        picked[input.id] = text;
+        const selected = shell.querySelector(".select__single-value");
+        selected.replaceChildren();
+        if (flag) addFlag(selected, flag);
+        const label = document.createElement("span");
+        label.textContent = display;
+        selected.append(label);
+        input.value = "";
+        input.setAttribute("aria-expanded", "false");
+        menu.remove();
+      }, flag);
+    }
+    shell.append(menu);
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  const schoolShell = byId("school-shell");
+  let timer, schoolResults;
+  const closeSchool = () => {
+    byId("school-options")?.remove();
+    school.setAttribute("aria-expanded", "false");
+  };
+  const showSchool = () => showReactMenu(school, schoolShell, "school-options", schoolResults);
+  school.oninput = () => {
+    clearTimeout(timer);
+    const query = school.value;
+    queries.school.push(query);
+    closeSchool();
+    schoolResults = null;
+    timer = setTimeout(() => {
+      schoolResults = query === "Northfield" || query === "Rutg" ? liveSchools : [];
+      if (school.getAttribute("aria-expanded") === "true") showSchool();
+    }, 300);
+  };
+  school.onkeydown = (event) => {
+    if (event.key === "Escape") closeSchool();
+  };
+  schoolShell.querySelector('button[aria-label="Toggle flyout"]').onclick = () => {
+    if (!school.value) return;
+    schoolToggles.push(school.value);
+    if (school.getAttribute("aria-expanded") === "true") closeSchool();
+    else showSchool();
+  };
+
+  city.oninput = () => {
+    const query = city.value, results = byId("city-results");
+    queries.city.push(query);
+    results.hidden = false;
+    results.replaceChildren();
+    if (query === "Brid") addOption(results, "Fairview", (text) => { city.value = text; results.hidden = true; });
+    else showNotice(results);
+  };
+
+  const countryEvents = window.fuzzyCountryEvents = [];
+  country.onclick = () => countryEvents.push("control");
+  country.onkeydown = (event) => { if (event.key === "ArrowDown") countryEvents.push("arrow"); };
+  byId("country-shell").querySelector('button[aria-label="Toggle flyout"]').onclick = () => {
+    countryEvents.push("toggle");
+    showReactMenu(country, byId("country-shell"), "react-country-list", [
+      { text: "Canada +1", flag: "ca", display: "+1" },
+      { text: "United States +1", flag: "us", display: "+1" },
+    ]);
+  };
+  byId("foreign-list").onclick = () => { picked.foreign = true; };
+  byId("iti-countries").onclick = () => { picked.hidden = true; };
+
+  const valueCases = [
+    ["country-short", "Country (short label)", { text: "United States", display: "States" }],
+    ["country-icon", "Country (matching flag)", { text: "United States", flag: "us", display: "États-Unis" }],
+    ["country-placeholder", "Country (placeholder)", { text: "United States", flag: "us", display: "Select a country" }],
+  ];
+  for (const [id, label, item] of valueCases) {
+    const field = document.createElement("div");
+    field.innerHTML = `<label for="${id}">${label}</label>
+      <div class="select-shell"><div class="select__control"><span class="select__single-value"></span>
+      <input id="${id}" role="combobox" aria-controls="${id}-list"></div></div>`;
+    byId("react-value-cases").append(field);
+    const input = byId(id);
+    input.onclick = () => showReactMenu(input, field.querySelector(".select-shell"), `${id}-list`, [item]);
+  }
+
+  const flag = byId("flag"), flagList = byId("flag-list");
+  flag.onclick = () => { flagList.hidden = false; };
+  flagList.onclick = (event) => {
+    const code = event.target.dataset.countryCode;
+    if (!code) return;
+    picked.flag = code;
+    flag.firstElementChild.classList.add("iti__" + code);
+    flag.title = event.target.textContent;
+    flagList.hidden = true;
+  };
+
+  // The engine marks each field as it completes, so measure elapsed time between marks.
+  window.startFuzzyTiming = () => {
+    const fields = [school, ...choices.map(([id]) => byId(id)), city, country, byId("phone"), ...valueCases.map(([id]) => byId(id)), flag];
+    const timings = window.fuzzyTimings = {};
+    let last = performance.now();
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) {
+        if (!target.style.outline || Object.hasOwn(timings, target.id)) continue;
+        const now = performance.now();
+        timings[target.id] = Math.round((now - last) * 10) / 10;
+        last = now;
+      }
+      if (Object.keys(timings).length === fields.length) observer.disconnect();
+    });
+    for (const field of fields) observer.observe(field, { attributes: true, attributeFilter: ["style"] });
+  };
+</script>

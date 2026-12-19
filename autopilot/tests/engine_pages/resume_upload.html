@@ -1,0 +1,122 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Resume upload fixtures</title>
+<body>
+<script>
+const scenario = new URLSearchParams(location.search).get("case");
+const filename = "Alex_Rivera_Resume.pdf";
+const field = (id, label, { heading = "", attrs = "", status = "" } = {}) => `
+  <section>
+    ${heading ? `<h3>${heading}</h3>` : ""}
+    <label for="${id}">${label}</label>
+    <input id="${id}" type="file" ${attrs}>
+    <div class="status">${status}</div>
+  </section>`;
+const docs = (fields) => `<section><h2>Supporting Documents</h2>${fields}</section>`;
+const cases = {
+  optional: field("resume", "Resume/CV") + field("cover", "Cover Letter", { status: "Previous_Resume.pdf" }),
+  required: docs(field("optional", "Resume/CV")) + field("required", "Upload a file", { heading: "Resume/CV", attrs: "required" }),
+  label: docs(field("generic", "Attach", { heading: "Resume/CV" })) + field("direct", "Curriculum Vitae"),
+  documents: field("outside", "Resume outside section") + docs(field("first", "Resume first") + field("second", "Resume second")),
+  kept: field("empty", "Resume/CV", { attrs: "required" }) + field("workday", "Upload a file", {
+    heading: "Resume/CV", status: `<div data-automation-id="file-upload-item">${filename}</div>`,
+  }),
+  moved: field("resume", "Resume/CV"),
+  rejected: field("resume", "Resume/CV") + field("backup", "Resume backup"),
+  silent: field("resume", `Resume/CV (${filename})`, { attrs: `accept="${filename},.pdf"`, status: "An earlier file failed to upload" }),
+  marker: docs(field("resume", "Upload a file", { heading: "Resume/CV" })),
+  remove: field("resume", "Resume/CV", { status: '<button aria-label="Remove attachment">×</button>' }),
+  help: field("resume", "Resume/CV", { status: `
+    <div>Accepted formats: .pdf, .docx</div><div>File types: sample.pdf, doc</div>
+    <div>Max size: 5 MB for sample.pdf</div><span class="confirmation"></span>` }),
+  boundary: `<form><fieldset>
+    <div><label for="resume">Resume/CV</label><input id="resume" type="file"></div>
+    <section><h3>Cover Letter</h3><div class="attachment-item">Cover_Letter.pdf</div></section>
+  </fieldset><a href="/benefits.pdf">Benefits.pdf</a></form>`,
+  "form-boundary": '<form><div><label for="resume">Resume/CV</label><input id="resume" type="file"></div>' +
+    '<div>Job_Description.pdf</div></form>',
+  "long-container": '<div><div><label for="resume">Resume/CV</label><input id="resume" type="file"></div>' +
+    '<div>Job_Description.pdf</div><p>' + "Job description ".repeat(100) + "</p></div>",
+  links: field("resume", "Resume/CV", { status: '<a href="/benefits.pdf">Benefits.pdf</a><span class="confirmation"></span>' }),
+  "attachment-link": field("resume", "Resume/CV", { status: '<div class="attachment-item"><a href="/cv.pdf">Existing_CV.pdf</a></div>' }),
+  shared: `<div>
+    <label for="resume">Resume/CV</label><input id="resume" type="file" required aria-describedby="announcement" data-status="announcement">
+    <label for="backup">Resume backup</label><input id="backup" type="file" aria-labelledby="backup-caption backup-file">
+    <span id="backup-caption">Resume backup</span>
+  </div><div id="announcement"></div><span id="backup-file">Existing_CV.pdf</span>`,
+  "shared-siblings": `<div>
+    <label for="resume">Resume/CV</label><input id="resume" type="file"><span class="status"></span>
+    <label for="cover">Cover Letter</label><input id="cover" type="file"><span>Cover_Letter.pdf</span>
+  </div>`,
+  pending: field("resume", "Resume/CV"),
+  "named-rejection": field("resume", "Resume/CV"),
+  "still-pending": field("resume", "Resume/CV"),
+  "nested-import": `<section><h2>Application</h2><h2>Autofill with your resume</h2>
+    ${field("blocked", "Attach first", { heading: "Resume/CV", attrs: "required" })}
+  </section><section data-automation-id="parseResume">
+    ${field("blocked-id", "Attach second", { heading: "Resume/CV", attrs: "required" })}
+  </section>` + field("resume", "Resume/CV"),
+  "explicit-type": field("resumeAttachment", "Cover Letter", { attrs: "required" }) +
+    field("transcript", "Attach", { heading: "Transcript", attrs: 'name="resumeAttachment" required' }) +
+    field("resume", "Resume/CV"),
+  inactive: [
+    '<div style="display:none">', "<div hidden>", '<div aria-hidden="true">',
+    '<div role="tabpanel" id="old-step">',
+  ].map((wrapper, i) => wrapper + field("inactive-" + i, "Resume inactive", { attrs: "required" }) + "</div>").join("") +
+    '<button role="tab" aria-controls="old-step" aria-selected="false">Previous step</button>' +
+    field("resume", "Resume/CV", { attrs: 'style="display:none"', status: '<button type="button">Attach</button><span class="confirmation"></span>' }),
+  "old-error": field("resume", "Resume/CV", { status: "Earlier upload failed" }),
+  "hidden-marker": field("resume", "Resume/CV", { status: `
+    <span data-automation-id="file-upload-successful" hidden>Uploaded</span>
+    <span data-automation-id="file-upload-item" style="display:none">${filename}</span>
+    <span data-automation-id="file-upload-item" aria-hidden="true">${filename}</span>` }),
+  "unrelated-delete": field("resume", "Resume/CV", { status: '<button type="button">Delete work experience</button><span class="confirmation"></span>' }),
+  duplicate: `<div role="group" data-automation-id="resumeSection"><h3>Resume/CV</h3>
+    ${[filename, "Old_Notes.pdf", filename, filename].map((name) => `<div data-automation-id="file-upload-item-row">
+      <div><span data-automation-id="file-upload-item">${name}</span> successfully uploaded</div>
+      <button type="button" data-automation-id="delete-file" aria-label="Delete">x</button></div>`).join("")}
+    <input id="resume" type="file" data-automation-id="file-upload-input-ref"></div>`,
+  dry: field("resume", "Resume/CV"),
+  accent: field("document-37", "Résumé"),
+};
+document.body.insertAdjacentHTML("beforeend", cases[scenario]);
+window.uploads = [];
+document.addEventListener("click", ({ target }) => {
+  if (target.matches('[data-automation-id="delete-file"]')) target.closest('[data-automation-id="file-upload-item-row"]').remove();
+});
+document.addEventListener("change", ({ target }) => {
+  if (target.type !== "file") return;
+  window.uploads.push(target.id);
+  const status = document.getElementById(target.dataset.status) || target.parentElement.querySelector(".confirmation") ||
+    target.parentElement.querySelector(".status");
+  if (scenario === "silent" || scenario === "hidden-marker") return;
+  if (["boundary", "form-boundary", "long-container"].includes(scenario)) {
+    target.insertAdjacentHTML("afterend", '<span role="status">' + filename + '</span>');
+    return;
+  }
+  if (scenario === "old-error") {
+    status.append(" " + filename);
+    return;
+  }
+  if (scenario === "named-rejection") {
+    status.textContent = "Failed to upload " + filename;
+    return;
+  }
+  if (scenario === "pending" || scenario === "still-pending") {
+    status.textContent = "Uploading " + filename + " 50%";
+    if (scenario === "pending") setTimeout(() => { status.textContent = "File type not supported"; }, 40);
+    return;
+  }
+  if (scenario === "rejected") {
+    status.innerHTML = "File type <strong>not</strong> supported";
+  } else if (scenario === "moved" || scenario === "marker") {
+    setTimeout(() => {
+      target.value = "";
+      if (scenario === "moved") status.textContent = filename;
+      else status.innerHTML = '<span data-automation-id="file-upload-successful">Uploaded</span>';
+    }, 40);
+  } else {
+    status.textContent = target.files[0].name;
+  }
+});
+</script>

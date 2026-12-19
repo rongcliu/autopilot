@@ -1,0 +1,79 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Autofill frame coordination</title>
+<input aria-label="Fixture field 1"><input aria-label="Fixture field 2">
+<input aria-label="Fixture field 3"><input aria-label="Fixture field 4">
+<script>
+  // Simulate runtime delivery independently of Chromium's cross-frame scheduling.
+  window.checkFrames = (source) => {
+    let now = 0, next = 0, runId = 0, keydown;
+    const shortcutActions = [];
+    const timers = new Map(), listeners = [];
+    const frame = { addEventListener(type, handler) { if (type === "keydown") keydown = handler; } };
+    frame.top = frame;
+    const chrome = { runtime: {
+      sendMessage(message) {
+        if (message.type !== "autopilot-run") return;
+        shortcutActions.push("run");
+        runId = message.runId;
+      },
+      onMessage: { addListener(handler) { listeners.push(handler); } },
+    } };
+    const set = (handler, ms) => { timers.set(++next, { handler, at: now + ms }); return next; };
+    Function("window", "chrome", "Date", "setTimeout", "clearTimeout", source)(frame, chrome, { now: () => now }, set, (id) => timers.delete(id));
+    const start = (isTrusted = true) => keydown({
+      isTrusted, altKey: true, shiftKey: true, code: "KeyF",
+      preventDefault() { shortcutActions.push("prevent"); },
+      stopPropagation() { shortcutActions.push("stop"); },
+    });
+    const advance = (ms) => {
+      const until = now + ms;
+      for (;;) {
+        const [id, timer] = [...timers].sort((a, b) => a[1].at - b[1].at)[0] || [];
+        if (!timer || timer.at > until) break;
+        now = timer.at;
+        timers.delete(id);
+        timer.handler();
+      }
+      now = until;
+    };
+    const send = (kind, key) => listeners.forEach((f) => f({ type: `autopilot-${kind}-top`, runId, key,
+      frame: "fixture", rows: [{ label: key, status: "filled" }] }));
+    const host = document.getElementById("autopilot-autofill-host");
+    const rowLabels = () => JSON.parse(host.dataset.report || "[]").map((r) => r.label).join();
+    const checks = {};
+
+    start(false);
+    checks["a synthetic shortcut leaves the page and the extension alone"] = shortcutActions.length === 0;
+    start();
+    checks["a trusted shortcut cancels typing and propagation before filling"] = shortcutActions.join() === "prevent,stop,run";
+    send("ack", "fast"); advance(20); send("report", "fast");
+    advance(280); send("ack", "slow"); advance(500);
+    checks["a later acknowledgment keeps the run open"] = host.dataset.state === "running" && !host.dataset.report;
+    advance(1200); send("report", "slow");
+    checks["done contains both acknowledged frames"] = host.dataset.state === "done" && rowLabels() === "fast,slow";
+
+    start(); send("ack", "missing"); send("ack", "present"); advance(50); send("report", "present");
+    advance(44949);
+    checks["partial reports wait until the deadline"] = host.dataset.state === "running";
+    advance(1);
+    checks["the deadline publishes partial rows and an explicit incomplete state"] =
+      host.dataset.state === "incomplete" && host.dataset.missingFrames === "1" && rowLabels() === "present" &&
+      /Incomplete/.test(host.shadowRoot.getElementById("sum").textContent);
+    advance(90000); send("report", "missing");
+    checks["the deadline does not rearm or accept overdue rows"] = host.dataset.state === "incomplete" && rowLabels() === "present";
+
+    start(); send("ack", "sole"); advance(45000);
+    checks["a single silent acknowledged frame gives an incomplete result"] = host.dataset.state === "incomplete" && rowLabels() === "";
+    start(); advance(45000);
+    checks["no responding frames give an incomplete result"] = host.dataset.state === "incomplete" && /no frame reported/.test(host.shadowRoot.getElementById("sum").textContent);
+
+    start(); send("report", "early"); send("ack", "early"); send("report", "early"); advance(500);
+    checks["out-of-order and duplicate delivery adds one report"] = host.dataset.state === "done" && rowLabels() === "early";
+    send("ack", "late");
+    checks["a newly acknowledged frame reopens the same run"] = host.dataset.state === "running" && !host.dataset.report;
+    send("report", "late");
+    checks["the reopened run publishes all rows"] = host.dataset.state === "done" && rowLabels() === "early,late";
+    return checks;
+  };
+</script>

@@ -1,0 +1,8 @@
+{
+  "name": "resume-tools",
+  "private": true,
+  "description": "Builds the Word version of the user's resume (see build.py)",
+  "dependencies": {
+    "docx": "^9.0.0"
+  }
+}

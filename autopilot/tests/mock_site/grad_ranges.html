@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - grad date ranges</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1>
+<!-- Graduation date asked with range options ("May/June 2028", "December 2027/January 2028"), as MongoDB's
+     Greenhouse form does: once as a list box that shows its options only when opened, once as a plain select. -->
+<div id="form"></div>
+<label for="season">When do you expect to graduate? *</label>
+<select id="season" required><option value="">Select...</option><option>Fall 2027</option><option>Winter 2028</option>
+  <option>Spring 2028</option><option>Summer 2028</option><option>Fall 2028</option></select>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const OPTS = ["December 2026/January 2027", "May/June 2027", "December 2027/January 2028", "May/June 2028",
+  "December 2028/January 2029", "May/June 2029", "December 2029 /January 2030", "May/June 2030"];
+let picked = "";
+const lab = document.createElement("label"); lab.htmlFor = "grad"; lab.textContent = "What is your expected graduation date? *";
+const input = document.createElement("input"); input.id = "grad"; input.required = true; input.autocomplete = "off"; input.placeholder = "Select...";
+input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false");
+input.setAttribute("aria-controls", "grad-list");
+const ul = document.createElement("ul"); ul.id = "grad-list"; ul.setAttribute("role", "listbox"); ul.hidden = true;
+const open = () => {
+  const q = input.value.toLowerCase(); ul.innerHTML = "";
+  OPTS.filter((o) => !q || o.toLowerCase().includes(q) || o.toLowerCase() === picked.toLowerCase()).forEach((o) => {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = o;
+    li.addEventListener("click", () => { picked = o; input.value = o; ul.hidden = true; input.setAttribute("aria-expanded", "false"); });
+    ul.appendChild(li); });
+  ul.hidden = false; input.setAttribute("aria-expanded", "true");
+};
+input.addEventListener("focus", open); input.addEventListener("click", open); input.addEventListener("input", open);
+input.addEventListener("blur", () => setTimeout(() => { ul.hidden = true; input.setAttribute("aria-expanded", "false"); input.value = picked; }, 300));
+form.append(lab, input, ul);
+next.onclick = () => {
+  if (!picked || !season.value) { err.textContent = "Required."; return; }
+  sessionStorage.grad = JSON.stringify({ combo: picked, select: season.value });
+  location.href = "step3.html";
+};
+</script>
+</body></html>

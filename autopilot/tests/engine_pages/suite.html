@@ -1,0 +1,792 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Autofill test suite</title>
+<style>body{font:13px system-ui;margin:16px} .ok{color:#16a34a} .bad{color:#dc2626} iframe{width:700px;height:1200px;border:0;position:absolute;left:-9999px;top:0} /* off-screen but laid out, so fields count as visible */</style>
+<h3>Autofill test suite</h3>
+<pre id="out">running...</pre>
+<script>
+// Serve the extension folder (python -m http.server 8765) and open /test/suite.html. Results land in #out and window.__suite.
+const RESUME_NAME = "Alex_Rivera_Resume.pdf";
+const standInResume = (w) => {
+  w.__autopilotResumeProvider = async () => ({ name: RESUME_NAME, type: "application/pdf", b64: btoa("%PDF-1.4 fake resume bytes") });
+};
+const uploadedOnly = (d, id) => d.defaultView.uploads.join() === id && d.getElementById(id).files[0]?.name === RESUME_NAME &&
+  [...d.querySelectorAll('input[type=file]')].filter((e) => e.files.length).length === 1;
+const skippedResume = (rows, label, target) =>
+  rows.some((r) => r.label === label && r.status === "blank" && r.note === `resume already attached to "${target}"`);
+const PAGES = {
+  "greenhouse": (d, rows) => {
+    const value = (id) => d.getElementById(id).closest('.select__control').querySelector('.select__single-value').textContent;
+    const row = (label) => rows.find((r) => r.label === label) || {};
+    return {
+      "mousedown school selects exact campus": value("gh-school") === "Northfield University-Eastport NJ US",
+      "focused ArrowDown opens year question": value("gh-year") === "Yes",
+      "year question uses eligibility rule": row(d.querySelector('[for=gh-year]').textContent.replace(/ \*$/, '')).rule === "penultimate or final year",
+      "GPA question picks range containing 3.8": value("gh-gpa") === "3.75 - 3.89",
+      "GPA question uses GPA rule": row(d.querySelector('[for=gh-gpa]').textContent.replace(/ \*$/, '')).rule === "GPA",
+      "country commits US, not another +1 country": d.getElementById("gh-country").title === "United States: +1",
+      "country verified from selected flag": row("Country").status === "filled",
+      "privacy checkbox checked": d.getElementById("gh-privacy").checked,
+      "PDF checkbox checked": d.getElementById("gh-pdf").checked,
+      "privacy choice accepted": value("gh-privacy-choice") === "I agree",
+      "PDF choice acknowledged": value("gh-pdf-choice") === "I acknowledge",
+      "optional language boxes intentionally blank": [...d.querySelectorAll('.language')].every((e) => !e.checked) && row("Languages").status === "blank" && rows.filter((r) => /French|Mandarin|Languages/.test(r.label)).length === 1,
+      "unknown required checkbox still reported": row("Unrecognized required question").status === "unmatched",
+      "negative consent left unchecked": !d.getElementById("gh-negative").checked,
+      "rejected selection not falsely reported filled": row("Preferred location").status === "failed",
+      "optional Greenhouse Attach gets the resume": d.getElementById("gh-doc-17").files[0]?.name === RESUME_NAME && row("Attach").status === "filled",
+      "no menu left open": !d.querySelector('[role=listbox]'),
+    };
+  },
+  "resume_upload.html?case=optional": (d, rows) => ({
+    "optional Resume/CV uploads and is verified independently of the neighboring cover letter": uploadedOnly(d, "resume") &&
+      rows.some((r) => r.label === "Resume/CV" && r.rule === "resume upload" && r.status === "filled" && !r.required),
+  }),
+  "resume_upload.html?case=required": (d, rows) => ({
+    "only the required resume field uploads and the other row names it": uploadedOnly(d, "required") &&
+      skippedResume(rows, "Resume/CV", "Upload a file"),
+  }),
+  "resume_upload.html?case=label": (d, rows) => ({
+    "a direct resume label outranks a generic attach control in Supporting Documents": uploadedOnly(d, "direct") &&
+      skippedResume(rows, "Attach", "Curriculum Vitae"),
+  }),
+  "resume_upload.html?case=documents": (d, rows) => ({
+    "Supporting Documents outranks other sections and document order breaks ties": uploadedOnly(d, "first") &&
+      ["Resume outside section", "Resume second"].every((label) => skippedResume(rows, label, "Resume first")),
+  }),
+  "resume_upload.html?case=kept": (d, rows, secondRows) => ({
+    "an empty required resume still uploads when an optional Workday attachment is kept": uploadedOnly(d, "empty") &&
+      rows.some((r) => r.label === "Resume/CV" && r.status === "filled") &&
+      rows.some((r) => r.label === "Upload a file" && r.status === "kept" && r.value === RESUME_NAME) &&
+      secondRows.every((r) => r.status === "kept"),
+  }),
+  "resume_upload.html?case=moved": (d, rows, secondRows) => ({
+    "an asynchronously displayed filename verifies a cleared file input and is kept on rerun": d.defaultView.uploads.join() === "resume" &&
+      !d.getElementById("resume").files.length && d.querySelector(".status").textContent === RESUME_NAME &&
+      rows[0].status === "filled" && secondRows[0].status === "kept" && secondRows[0].value === RESUME_NAME,
+  }),
+  "resume_upload.html?case=rejected": (d, rows, secondRows) => ({
+    "a rejected upload stays failed on rerun without uploading again": uploadedOnly(d, "resume") && rows[0].status === "failed" &&
+      rows[0].note === "File type not supported" && secondRows[0].status === "failed" && secondRows[0].note === rows[0].note,
+    "other resume rows report the chosen upload's final failure": rows[1].status === "blank" &&
+      rows[1].note === 'resume upload went to "Resume/CV" (failed)',
+  }),
+  "resume_upload.html?case=silent": (d, rows) => ({
+    "an upload with no site confirmation is guessed despite the filename in the label and an old error": uploadedOnly(d, "resume") &&
+      rows[0].status === "guessed" && rows[0].note === "attached, but the page did not show the file name. Check it",
+  }),
+  "resume_upload.html?case=marker": (d, rows, secondRows) => ({
+    "a Workday success marker verifies the generic Supporting Documents upload and prevents a duplicate": d.defaultView.uploads.join() === "resume" &&
+      !d.getElementById("resume").files.length && rows[0].status === "filled" && secondRows[0].status === "kept",
+  }),
+  "resume_upload.html?case=remove": (d, rows) => ({
+    "a remove attachment button alone identifies an existing file": d.defaultView.uploads.length === 0 &&
+      rows[0].status === "kept" && rows[0].value === RESUME_NAME,
+  }),
+  "resume_upload.html?case=help": (d, rows) => ({
+    "file type and size instructions do not count as attachments": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=boundary": (d, rows) => ({
+    "another document section and form-level content cannot supply a resume attachment": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=form-boundary": (d, rows) => ({
+    "form-level text is outside the resume widget": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=long-container": (d, rows) => ({
+    "a long ancestor is outside the resume widget": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=attachment-link": (d, rows) => ({
+    "a filename link inside an attachment item counts as kept": d.defaultView.uploads.length === 0 &&
+      rows[0].status === "kept" && rows[0].value === "Existing_CV.pdf",
+  }),
+  "resume_upload.html?case=named-rejection": (d, rows, secondRows) => ({
+    "a rejection mentioning the attempted filename still reports failed on rerun": uploadedOnly(d, "resume") &&
+      rows[0].status === "failed" && secondRows[0].status === "failed",
+  }),
+  "resume_upload.html?case=links": (d, rows) => ({
+    "an ordinary PDF link near the picker is ignored": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=shared": (d, rows, secondRows) => ({
+    "shared inputs use their own ARIA references for confirmation and kept detection": uploadedOnly(d, "resume") &&
+      rows[0].status === "filled" && secondRows[0].status === "kept" && rows[1].status === "kept" && rows[1].value === "Existing_CV.pdf",
+  }),
+  "resume_upload.html?case=shared-siblings": (d, rows, secondRows) => ({
+    "siblings between shared inputs verify only their own picker": uploadedOnly(d, "resume") &&
+      rows[0].status === "filled" && secondRows[0].status === "kept",
+  }),
+  "resume_upload.html?case=pending": (d, rows, secondRows) => ({
+    "a filename shown during upload waits for a later rejection": uploadedOnly(d, "resume") &&
+      rows[0].status === "failed" && secondRows[0].status === "failed",
+  }),
+  "resume_upload.html?case=still-pending": (d, rows, secondRows) => ({
+    "progress remaining at the deadline reports guessed": uploadedOnly(d, "resume") &&
+      rows[0].status === "guessed" && secondRows[0].status === "guessed" && rows[0].note.includes("progress"),
+  }),
+  "resume_upload.html?case=nested-import": (d, rows) => ({
+    "all ancestor headings and automation IDs are checked for import prompts": uploadedOnly(d, "resume") &&
+      rows.slice(0, 2).every((row) => row.status === "blank" && row.note.includes("import-from-resume")),
+  }),
+  "resume_upload.html?case=explicit-type": (d, rows) => ({
+    "cover-letter labels and transcript headings take precedence over resume-like IDs and names": uploadedOnly(d, "resume") &&
+      rows[0].status === "unmatched" && rows[0].note.includes("cover letter") &&
+      rows[1].status === "unmatched" && rows[1].note.includes("transcript"),
+  }),
+  "resume_upload.html?case=inactive": (d, rows) => ({
+    "hidden or inactive wrappers are skipped while a visible Attach button can use a hidden native input": uploadedOnly(d, "resume") &&
+      rows.length === 1 && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=old-error": (d, rows) => ({
+    "adding a filename to a line with an old error still confirms the upload": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=hidden-marker": (d, rows) => ({
+    "hidden Workday items neither block the upload nor confirm it": uploadedOnly(d, "resume") && rows[0].status === "guessed",
+  }),
+  "resume_upload.html?case=unrelated-delete": (d, rows) => ({
+    "an unrelated Delete button is not evidence of a file": uploadedOnly(d, "resume") && rows[0].status === "filled",
+  }),
+  "resume_upload.html?case=duplicate": (d, rows, secondRows) => {
+    const names = [...d.querySelectorAll('[data-automation-id="file-upload-item"]')].map((e) => e.textContent);
+    return {
+      "extra copies of the resume on Workday are deleted, other files kept, nothing uploaded": d.defaultView.uploads.length === 0 &&
+        names.join() === RESUME_NAME + ",Old_Notes.pdf" && rows[0].status === "kept" && rows[0].note.includes("removed 2 duplicate copies") &&
+        secondRows[0].status === "kept" && !secondRows[0].note.includes("duplicate"),
+    };
+  },
+  "resume_upload.html?case=dry": (d, rows) => ({
+    "dry run previews the filename without calling the provider": d.defaultView.providerCalls === 0 &&
+      d.defaultView.uploads.length === 0 && rows[0].status === "filled" && rows[0].value === RESUME_NAME && rows[0].note.includes("preview only"),
+  }),
+  "resume_upload.html?case=accent": (d, rows) => ({
+    "an accented r?sum? label identifies an opaque file input": uploadedOnly(d, "document-37") && rows[0].status === "filled",
+  }),
+  "test.html": (d) => {
+    const v = (i) => d.getElementById(i).value;
+    const rad = (n) => { const r = [...d.querySelectorAll(`input[name=${n}]`)].find((x) => x.checked); return r && r.parentElement.textContent.trim(); };
+    return {
+      "first name": v("fn") === "Alex", "last name": v("ln") === "Rivera", "email": v("em") === "you@example.com",
+      "phone": v("ph") === "5555550123", "reference email left blank": v("ref") === "", "address 2 blank": v("a2") === "",
+      "state NJ": v("st") === "NJ", "GPA range": v("gp") === "3.5 - 3.99", "grad year": v("gy") === "2028",
+      "salary 47840": v("sal") === "47840", "free text untouched": v("why") === "",
+      "authorized yes": rad("auth") === "Yes", "sponsorship no": rad("spons") === "No",
+      "veteran": rad("vet") === "I am not a protected veteran", "disability": rad("dis") === "No, I do not have a disability",
+      "heard LinkedIn": v("hs") === "LinkedIn", "gender combo": d.getElementById("gender").textContent === "Male",
+      "long visa label": v("vs") === "No", "in-person yes": v("ip") === "Yes", "interviewed no": v("iv") === "No",
+      "free-text address untouched": v("wa") === "", "hidden twin untouched": v("twin") === "",
+      "terms ticked": d.getElementById("terms").checked === true, "opt-out NOT ticked": d.getElementById("optout").checked === false,
+      "Next never clicked": d.defaultView.__nextClicked === false,
+    };
+  },
+  "workday.html": (d, rows) => {
+    const v = (i) => d.getElementById(i).value, t = (i) => d.getElementById(i).textContent.trim();
+    const extension = rows.find((r) => r.label === "Phone Extension");
+    const requiredExtension = rows.find((r) => r.label === "Dial-in suffix");
+    return {
+      "legal first": v("w1") === "Alex", "country button": t("b-country") === "United States of America", "state button": t("b-state") === "New Jersey",
+      "phone type button": t("b-type") === "Mobile", "auth button": t("b-auth") === "Yes", "phone": v("w6") === "5555550123",
+      "optional phone extension is left blank": v("w-ext") === "" && extension?.rule === "phone extension" && extension.status === "blank" && extension.value === "",
+      "required phone extension is flagged for manual entry": v("w-required-ext") === "" && requiredExtension?.rule === "phone extension" &&
+        requiredExtension.status === "unmatched" && requiredExtension.required && /enter it manually/i.test(requiredExtension.note),
+      "job 1 title": v("we1t") === "Consulting Analyst, Cohort 2 (Fall 2026)", "job 1 company": v("we1c").startsWith("Northfield"),
+      "job 1 location": v("we1l") === "Eastport, NJ", "job 1 description dashes": v("we1d").startsWith("- ") && !/[•·]/.test(v("we1d")),
+      "job 2 title": v("we2t") === "Certified Tax Preparer", "job 2 company": v("we2c") === "Community Tax Clinic",
+      "why question untouched": v("w7") === "",
+    };
+  },
+  "ashby.html": (d) => {
+    const v = (i) => d.getElementById(i).value, s = d.getElementById("host").shadowRoot;
+    const r = [...s.querySelectorAll("input[name=sv]")].find((x) => x.checked);
+    return {
+      "placeholder email via autocomplete": v("a-email") === "you@example.com", "placeholder phone": v("a-phone") === "5555550123",
+      "aria-label zip": v("a-zip") === "07990", "autocomplete city": v("a-city") === "Fairview",
+      "typeahead picks exact school": v("a-school") === "Northfield University-Eastport",
+      "shadow DOM first name": s.getElementById("s-fn").value === "Alex", "shadow DOM select": s.getElementById("s-g").value === "Male",
+      "shadow DOM radio group": !!r && r.value === "No",
+    };
+  },
+  "extras.html": (d) => {
+    const v = (i) => d.getElementById(i).value, c = (i) => d.getElementById(i).checked;
+    const w = d.defaultView;
+    return {
+      "Add clicked until 4 entries": d.querySelectorAll(".entry").length === 4,
+      "job 1 title": v("jt1") === "Consulting Analyst, Cohort 2 (Fall 2026)", "job 4 company": v("co4") === "Summit Resale LLC", "job 3 title": v("jt3") === "Operations Consulting Intern",
+      "job 1 start 09/2026": v("fm1") === "09" && v("fy1") === "2026", "job 1 current: box ticked": c("cur1") === true,
+      "job 2 start 01/2026": v("fm2") === "01" && v("fy2") === "2026",
+      "job 3 ended: end 11/2026, box not ticked": v("tm3") === "11" && v("ty3") === "2026" && c("cur3") === false,
+      "job 4 start 05/2023": v("fm4") === "05" && v("fy4") === "2023", "job 4 end 08/2026": v("tm4") === "08" && v("ty4") === "2026", "job 4 not current": c("cur4") === false,
+      "job 2 description starts with dash": v("ds2").startsWith("- "),
+      "edu school": v("sc") === "Northfield University-Eastport", "edu degree bachelor": v("dg") === "Bachelor's Degree", "edu major": v("mj") === "Finance",
+      "edu start date left blank (not required)": v("esm") === "" && v("esy") === "",
+      "edu end May 2028": v("eem") === "5" && v("eey") === "2028",
+      "skills typeahead adds the five by name, not U-SQL or Tableau Prep": JSON.stringify(w.__chips) === JSON.stringify(["Microsoft Excel", "Power BI", "SQL (Programming Language)", "Tableau (Software)", "AI Automation"]),
+      "resume uploaded to required field": d.getElementById("f-resume").files.length === 1 && d.getElementById("f-resume").files[0].name === "Alex_Rivera_Resume.pdf",
+      "import-from-resume box untouched": d.getElementById("f-import").files.length === 0, "cover letter untouched": d.getElementById("f-cover").files.length === 0,
+      "answer from Claude filled": v("why") === "Because Acme builds things I want to learn from.",
+      "saved answer used": v("lang") === "Python",
+      "Next never clicked": w.__nextClicked === false,
+    };
+  },
+  "lever.html": (d) => {
+    const n = (s) => d.querySelector(`[name="${s}"]`), rad = (s) => { const r = [...d.querySelectorAll(`[name="${s}"]`)].find((x) => x.checked); return r && r.value; };
+    return {
+      "full name": n("name").value === "Alex Rivera", "email": n("email").value === "you@example.com", "linkedin": n("urls[LinkedIn]").value.includes("your-profile"),
+      "github untouched": n("urls[GitHub]").value === "", "auth radio nested labels": rad("cards[1][f0]") === "Yes", "sponsorship radio": rad("cards[2][f0]") === "No",
+      "gender select": n("eeo[gender]").value === "Male", "race asian": /^Asian/.test(n("eeo[race]").value), "consent": n("consent").checked === true,
+      "Submit never clicked": d.defaultView.__nextClicked === false,
+    };
+  },
+  // Regressions from the Codex review: entries tied to the job they hold, hidden end dates, Add from zero, uploads.
+  "work2.html": (d, rows) => {
+    const v = (i) => d.getElementById(i).value, c = (i) => d.getElementById(i).checked;
+    return {
+      "4 entries after Add": d.querySelectorAll(".entry").length === 4,
+      "prefilled entry kept": v("co1") === "Summit Resale LLC" && v("jt1") === "Founder and Operator",
+      "prefilled entry description is its own job": v("ds1").startsWith("- Ran an online resale"),
+      "prefilled entry dates are its own job": v("fm1") === "05" && v("fy1") === "2023" && v("tm1") === "08" && v("ty1") === "2026",
+      "prefilled entry not current": c("cur1") === false,
+      "entry 2 gets job 1": v("co2").startsWith("Northfield") && v("jt2") === "Consulting Analyst, Cohort 2 (Fall 2026)" && v("fm2") === "09",
+      "entry 2 description matches job 1": v("ds2").startsWith("- Lead funding workstream"),
+      "entry 2 current": c("cur2") === true,
+      "entry 3 gets job 2": v("co3") === "Community Tax Clinic" && v("fm3") === "01" && v("fy3") === "2026",
+      "entry 4 gets job 3, ended 11/2026, not current": v("co4") === "Harbor Analytics" && v("ds4").startsWith("- Deployed an agentic workflow") &&
+        c("cur4") === false && v("tm4") === "11" && v("ty4") === "2026",
+      "no job used twice": new Set(["co1", "co2", "co3", "co4"].map(v)).size === 4,
+      "required cover letter reported": rows.some((r) => r.rule === "other upload" && r.status === "unmatched" && r.required && /cover letter/.test(r.note)),
+      "optional transcript reported": rows.some((r) => r.rule === "other upload" && r.status === "blank" && /transcript/.test(r.note)),
+      "cover letter not uploaded": d.getElementById("f-cover").files.length === 0,
+      "Submit never clicked": d.defaultView.__nextClicked === false,
+    };
+  },
+  "work0.html": (d) => {
+    const v = (i) => (d.getElementById(i) || {}).value;
+    return {
+      "Add clicked from zero entries": d.querySelectorAll(".entry").length === 4,
+      "entry 1 job 1": v("co1").startsWith("Northfield") && v("jt1") === "Consulting Analyst, Cohort 2 (Fall 2026)",
+      "entry 4 job 4": v("co4") === "Summit Resale LLC",
+      "contact still filled": v("fn") === "Alex" && v("em") === "you@example.com",
+    };
+  },
+  // iHeartMedia re-run: wrong values from an earlier fill are replaced with the profile's, others are left alone.
+  "stale.html": (d, rows, secondRows, secondRunChanged) => {
+    const v = (i) => d.getElementById(i).value, w = d.defaultView, P = w.__AUTOPILOT_PROFILE;
+    const chips = () => [...d.querySelectorAll("[data-automation-id=selectedItem]")].map((x) => x.textContent.trim());
+    return {
+      "middle name Rivera cleared": v("mn") === "",
+      "School Rivera replaced with the profile school": v("school") === P.school,
+      "school row says it replaced the old value": rows.some((r) => /^School/.test(r.label) && r.status === "filled" && /replaced/.test(r.note)),
+      "correct first and last name kept": v("fn") === "Alex" && v("ln") === "Rivera" &&
+        rows.filter((r) => /^(First|Last) Name/.test(r.label)).every((r) => r.status === "kept"),
+      "phone in another format is not rewritten": v("ph") === "(555) 555-0123",
+      "old Northfield title and description replaced": v("jt1") === P.work[0].title && v("ds1") === P.work[0].desc,
+      "old Harbor description replaced with the resume bullets": v("ds2") === P.work[2].desc && v("co2") === "Harbor Analytics",
+      "job not in the profile untouched": v("jt3") === "Cashier" && v("co3") === "Acme Grocery" && v("ds3") === "- Not a profile job, keep me",
+      "free-text answer untouched": v("why") === "Because I like radio.",
+      "stray skill chips removed": ["U-SQL", "API Automation", "Tableau Prep"].every((s) => !chips().includes(s)),
+      "profile skills all present once": P.skills.every((s) => chips().filter((c) => c.replace(/^Microsoft /, "") === s.replace(/^Microsoft /, "")).length === 1) &&
+        chips().length === P.skills.length,
+      "second run changes nothing": !secondRunChanged && secondRows.every((r) => !["filled", "failed", "guessed"].includes(r.status)),
+      "Submit never clicked": w.__nextClicked === false,
+    };
+  },
+  "stale.html?case=dry": (d) => {
+    const v = (i) => d.getElementById(i).value;
+    return {
+      "preview changes nothing": v("mn") === "Rivera" && v("school") === "Rivera" && v("jt1") === "Consulting Analyst" &&
+        d.querySelectorAll("[data-automation-id=selectedItem]").length === 4 && d.defaultView.removedChips.length === 0,
+    };
+  },
+  // Live Lummus Workday pages (see each page's comment).
+  "workday_myexp.html": (d, r) => {
+    const v = (i) => d.getElementById(i).value, c = (i) => d.getElementById(i).checked;
+    const P = d.defaultView.__AUTOPILOT_PROFILE;
+    return {
+      "panel 1 job 1 current, To blank": v("t1") === "Consulting Analyst, Cohort 2 (Fall 2026)" && v("c1").startsWith("Northfield") &&
+        v("l1") === "Eastport, NJ" && v("fm1") === "09" && v("fy1") === "2026" && c("cur1") && v("tm1") === "" && v("ty1") === "",
+      "panel 2 job 2 current from 01/2026": v("c2") === "Community Tax Clinic" && c("cur2") && v("fm2") === "01" && v("fy2") === "2026",
+      "panel 3 job 3 from 09/2026 to 11/2026": v("t3") === "Operations Consulting Intern" && v("c3") === "Harbor Analytics" &&
+        v("fm3") === "09" && v("fy3") === "2026" && v("tm3") === "11" && v("ty3") === "2026",
+      "panel 3 not current": !c("cur3"),
+      "panel 4 job 4 05/2023-08/2026": v("c4") === "Summit Resale LLC" && v("fm4") === "05" && v("fy4") === "2023" && v("tm4") === "08" && v("ty4") === "2026",
+      "descriptions match their panel": v("d1").startsWith("- Lead funding") && v("d2").startsWith("- Prepared 25+") && v("d3").startsWith("- Deployed") && v("d4").startsWith("- Launched"),
+      "nothing matched by position": (r || []).every((x) => !/by position/.test(x.note || "")),
+      "no date part holds a name": [...d.querySelectorAll("[data-automation-id^=dateSection]")].every((e) => !/[a-z]/i.test(e.value)),
+      "school chip Eastport": [...d.querySelectorAll("#pills-school [data-automation-id=selectedItem]")].map((x) => x.textContent).join() === "Northfield University-Eastport",
+      "education To 2028, From left blank": v("edu-to-y") === "2028" && v("edu-from-y") === "",
+      "required Resume/CV box gets the resume": d.getElementById("resume").files.length === 1 && d.getElementById("resume").files[0].name === "Alex_Rivera_Resume.pdf",
+      "work dates came from the profile": !!P,
+    };
+  },
+  "workday_myexp_real.html": (d, rows, secondRows, secondRunChanged) => {
+    const w = d.defaultView, P = w.__AUTOPILOT_PROFILE, e = (id) => d.getElementById(id), v = (id) => e(id)?.value;
+    const selected = (id) => [...(e(id)?.closest("[data-automation-id=multiSelectContainer]")
+      ?.querySelectorAll("[data-automation-id=selectedItemList] > [data-automation-id=menuItem] > [data-automation-id=selectedItem]") || [])]
+      .map((chip) => chip.textContent.trim());
+    const readDate = (which, n) => e(`${which}-year-${n}`) ?
+      `${(v(`${which}-month-${n}`) || "").padStart(2, "0")}/${v(`${which}-year-${n}`)}` : "";
+    const dateRows = rows.filter((r) => /^work (start|end) date/.test(r.rule));
+    const expectedDates = P.work.flatMap((job) => [job.start, job.end].filter(Boolean).flatMap((date) => date.split("/")));
+    const row = (rule) => rows.find((r) => r.rule === rule) || {};
+    return {
+      "every numbered entry gets its own title, company, location and description": P.work.every((job, i) =>
+        v(`title-${i + 1}`) === job.title && v(`company-${i + 1}`) === job.company &&
+        v(`location-${i + 1}`) === job.location && v(`description-${i + 1}`) === job.desc),
+      "each job gets its own dates, including Summit Resale To 08/2026": P.work.every((job, i) =>
+        readDate("from", i + 1) === job.start && readDate("to", i + 1) === job.end) && readDate("to", 4) === "08/2026",
+      "the current jobs lose their entire To field": [1, 2].every((n) => e(`current-${n}`).checked &&
+        !e(`work-${n}-heading`).closest("[role=group]").querySelector("[data-automation-id=formField-endDate]")),
+      "September keeps raw value 9, display 09 and aria-valuenow 9": v("from-month-1") === "9" &&
+        e("from-month-1").previousElementSibling.textContent === "09" && e("from-month-1").getAttribute("aria-valuenow") === "9",
+      "all work date rows are filled in their own entries with no false date failure": dateRows.every((r) => r.status === "filled") &&
+        dateRows.map((r) => r.value).join() === expectedDates.join() && rows.every((r) => !/field did not keep the date|by position/.test(r.note)),
+      "Education starts empty and Add inserts exactly one entry": w.startedWithoutEducation && w.educationAdds === 1 &&
+        e("education-1-heading")?.textContent === "Education 1" && e("add-education").textContent === "Add Another",
+      "plain School input replaces a stray focused f with the profile school": w.schoolShortcutInjected &&
+        v("school-1") === P.school && row("school").status === "filled",
+      "Education picks Bachelors and fills GPA 3.8": e("degree-1")?.textContent === "Bachelors" &&
+        v("gpa-1") === "3.8" && ["filled", "guessed"].includes(row("degree").status) && row("GPA").status === "filled",
+      "Education year controls leave From blank and fill To with 2028": v("edu-from-1") === "" && v("edu-to-1") === "2028" &&
+        ["edu-from-1", "edu-to-1"].every((id) => e(id).parentElement.children.length === 1) &&
+        row("edu start date (year)").status === "blank" && row("edu grad date (year)").status === "filled",
+      "Skills rejects Enter with keyCode 0 and keeps all five exact matches": w.ignoredZeroEnter &&
+        selected("skills").join() === P.skills.join() && row("skills").status === "filled" && /5 of 5/.test(row("skills").note),
+      "Finance is reported filled after the delayed Workday chip appears": selected("study-1").join() === "Finance" &&
+        row("major").value === "Finance" && row("major").status === "filled",
+      "each Workday prompt receives one Enter keydown with keyCode and which set": w.promptEnters.length === 6 &&
+        w.promptEnters.every(([, keyCode, which]) => keyCode === 13 && which === 13),
+      "the deep Resume/CV picker uploads once and the page confirms the file": uploadedOnly(d, "file-picker") &&
+        row("resume upload").value === RESUME_NAME && row("resume upload").status === "filled" &&
+        e("attachment").textContent === RESUME_NAME,
+      "LinkedIn fills and Websites Add and Delete buttons are untouched": v("linkedin") === P.linkedin && w.forbiddenClicks.length === 0,
+      "second run changes nothing and retains the education, skills and resume": !secondRunChanged &&
+        secondRows.every((r) => !["filled", "failed", "guessed", "unmatched"].includes(r.status)) &&
+        secondRows.some((r) => r.rule === "resume upload" && r.status === "kept"),
+    };
+  },
+  "workday_myexp_real.html?requiredFrom": (d, rows) => ({
+    "a required Education From year gets 2025": d.getElementById("edu-from-1")?.value === "2025" &&
+      rows.some((r) => r.rule === "edu start date (year)" && r.required && r.value === "2025" && r.status === "guessed"),
+  }),
+  "workday_myexp_real.html?zeroWork": (d, rows, secondRows, secondRunChanged) => {
+    const w = d.defaultView, jobs = w.__AUTOPILOT_PROFILE.work, e = (id) => d.getElementById(id), v = (id) => e(id)?.value;
+    const workRows = rows.filter((r) => /^(job title|employer|job location|role description|current job|work (start|end) date)/.test(r.rule));
+    const dateRows = workRows.filter((r) => /^work (start|end) date/.test(r.rule));
+    const expectedDates = jobs.flatMap((job) => [job.start, job.end].filter(Boolean).flatMap((date) => date.split("/")));
+    const readDate = (which, n) => e(`${which}-year-${n}`) ?
+      `${(v(`${which}-month-${n}`) || "").padStart(2, "0")}/${v(`${which}-year-${n}`)}` : "";
+    return {
+      "Work Experience starts empty and Add creates four entries": w.startedWithoutWork &&
+        e("add-work").parentElement.querySelectorAll("h5").length === 4 &&
+        rows.some((r) => r.rule === "add entries" && r.value === "4" && r.status === "filled"),
+      "every work field is matched by entry and reported filled or intentionally blank": workRows.length === 32 &&
+        workRows.every((r) => !/by position/.test(r.note) && (r.rule === "current job" ?
+          r.status === "filled" || r.status === "blank" && r.note === "this job has an end date" : r.status === "filled")) &&
+        jobs.every((job, i) => v(`title-${i + 1}`) === job.title && v(`company-${i + 1}`) === job.company &&
+          v(`location-${i + 1}`) === job.location && v(`description-${i + 1}`) === job.desc),
+      "each new entry gets its dates on the first run, including both required To dates":
+        dateRows.map((r) => r.value).join() === expectedDates.join() && jobs.every((job, i) =>
+          readDate("from", i + 1) === job.start && readDate("to", i + 1) === job.end) &&
+        readDate("to", 3) === "11/2026" && readDate("to", 4) === "08/2026",
+      "current jobs have no To field": [1, 2].every((n) => e(`current-${n}`)?.checked &&
+        !e(`work-${n}-heading`).closest("[role=group]").querySelector("[data-automation-id=formField-endDate]")),
+      "second run changes nothing": !secondRunChanged &&
+        secondRows.every((r) => !["filled", "failed", "guessed", "unmatched"].includes(r.status)),
+    };
+  },
+  "workday_selfid.html": (d, r) => {
+    const v = (i) => d.getElementById(i).value, c = (i) => d.getElementById(i).checked;
+    const now = new Date(), pad = (n) => String(n).padStart(2, "0");
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    return {
+      "start date left for Claude": v("sm") === "" && v("sd") === "" && v("sy") === "",
+      "start date reported as required and open": (r || []).some((x) => x.required && x.status === "unmatched" && /month|day|year|start/i.test(x.label)),
+      "business area: Finance only": c("a-fin") && !c("a-hr") && !c("a-it") && !c("a-legal") && !c("a-proc"),
+      "name Alex Rivera": v("nm") === "Alex Rivera",
+      "signature date is today": v("dm") === pad(now.getMonth() + 1) && v("dd") === pad(now.getDate()) && v("dy") === String(now.getFullYear()),
+      "employee ID blank on purpose": v("emp") === "" && row(/employee id/i).status === "blank",
+      "disability: the No box only": c("dis-no") && !c("dis-yes") && !c("dis-dec"),
+    };
+  },
+  // Live-Workday behaviour (see the page's comment). r = this page's report rows.
+  "workday_real.html": (d, r) => {
+    const t = (i) => d.getElementById(i).textContent.trim();
+    const chips = (i) => [...d.querySelectorAll("#" + i + " [data-automation-id=selectedItem]")].map((x) => x.textContent.trim());
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    return {
+      "heard about us chip is LinkedIn": chips("pills-hear").join() === "LinkedIn",
+      "middle name left blank, not the last name": d.getElementById("name--legalName--middleName").value === "",
+      "School or University with a schoolName id gets the school, not the last name": d.getElementById("education-4--schoolName").value === "Northfield University-Eastport",
+      "Last Name still filled": d.getElementById("w2").value === "Rivera",
+      "state button New Jersey (virtual list)": t("b-state") === "New Jersey",
+      "phone type Personal Mobile Phone, not Business": t("b-type") === "Personal Mobile Phone",
+      "phone code chip untouched": chips("pills-code").join() === "United States of America (+1)",
+      "phone code reported kept": row(/country phone code/i).status === "kept",
+      "country kept": t("b-country") === "United States of America",
+      "no list left open": !d.querySelector("[role=listbox]"),
+      "right to work without sponsorship: Yes": t("b-right") === "Yes",
+      "needs sponsorship: No": t("b-spon") === "No",
+      "paid internship without visa sponsorship: Yes": t("b-intern") === "Yes",
+      "nothing falsely filled": (r || []).every((x) => x.status !== "filled" || !/hear|state|device/i.test(x.label) || x.value),
+    };
+  },
+  "autofill_regressions.html": (d, rows, secondRows) => {
+    const e = (id) => d.getElementById(id), v = (id) => e(id).value;
+    const row = (label, report = rows) => report.find((r) => r.label === label) || {};
+    return {
+      "ordinary US work authorization and sponsorship still answer Yes and No": v("auth-us") === "Yes" && v("sponsorship") === "No",
+      "unable to work without sponsorship answers No": v("unable") === "No",
+      "US work without immigration sponsorship answers Yes": v("immigration") === "Yes",
+      "foreign authorization is required and open for review": ["canada", "mexico"].every((id) =>
+        !v(id) && row(d.querySelector(`[for=${id}]`).textContent).status === "unmatched" && row(d.querySelector(`[for=${id}]`).textContent).required),
+      "a standalone or segmented birth date stays blank in self identification":
+        ["birth", "birth-month", "birth-day", "birth-year"].every((id) => !v(id)) && row("Date of birth").status === "unmatched",
+      "a numeric name field and adjacent MM input stay blank": !v("month-neighbor") && !v("numeric-name"),
+      "an emergency-contact preferred name stays blank": !v("emergency-name") && row("Emergency contact preferred name").status === "unmatched",
+      "a signature date cleared by the control reports failure": !v("signature-date") && row("Date of signature").status === "failed" && row("Date of signature").required,
+      "a chip removed on menu close reports failure": !e("source").parentElement.querySelector("[data-automation-id=selectedItem]") && row("How did you hear about us?").status === "failed",
+      "a skills prompt with no chips fails and retries": !v("skills") && d.defaultView.skillAttempts === 10 &&
+        [row("Skills"), row("Skills", secondRows)].every((r) => r.status === "failed" && r.required && /0 of 5/.test(r.note)),
+      "virtual scrolling works inside a listbox viewport": e("state").textContent === "New Jersey" && row("State").status === "filled",
+      "a React multiselect chip is verified and kept on rerun": d.querySelector(".filter__multi-value__label")?.textContent === "New York" &&
+        row("Preferred location").status === "guessed" && row("Preferred location", secondRows).status === "kept",
+    };
+  },
+  "workday_frames.html": (d) => d.defaultView.frameChecks,
+  // Part A of docs/plan-claude-answers.md: Workday questions whose text lives in a legend or rich text, answered by rules.
+  "workday_questions.html": (d, r, second, changed) => {
+    const b = (i) => d.getElementById(i).textContent.trim(), v = (i) => d.getElementById(i).value;
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    return {
+      "labels read from legends": /authorized to work in the United States/.test(row(/authorized/i).label || "") && /restrictive contract/.test(row(/restrictive/i).label || ""),
+      "label read from rich text": /relatives employed/.test(row(/relatives/i).label || ""),
+      "authorized to work: Yes": b("work") === "Yes",
+      "sponsorship: No": b("visa") === "No",
+      "prior employment: No": b("prior") === "No",
+      "relatives, contract, conflict, government: No": ["relatives", "contract", "conflict", "government"].every((i) => b(i) === "No"),
+      "follow-ups blank after No": ["visaDetail", "priorDetail", "governmentDetail"].every((i) => v(i) === "") &&
+        ["visa type", "former position", "name of the government"].every((t) => (r || []).some((x) => x.label.includes(t) && x.status === "blank" && x.note === "follow-up to a No")),
+      "desired pay 47840": v("desired") === "47840" && v("expected") === "47840",
+      "current salary, bonus, equity not filled": v("current") === "" && v("bonus") === "" && v("equity") === "",
+      "second run changes nothing": !changed,
+    };
+  },
+  "talent_community.html": (d, r, second, changed) => {
+    const row = (r || []).find((x) => /talent community/i.test(x.label)) || {};
+    return {
+      "question read from the paragraph above": /Would you like to join Intuit.s Talent Community/.test(row.label || ""),
+      "still marked required": row.required === true,
+      "talent community: No": d.getElementById("tc-no").checked && !d.getElementById("tc-yes").checked,
+      "second run changes nothing": !changed,
+    };
+  },
+  "greenhouse_robinhood.html": (d, r, second, changed) => {
+    const s = (i) => { const e = d.getElementById(i); return e.tagName === "SELECT" ? e.options[e.selectedIndex].text : e.value; };
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    return {
+      "city: the New Jersey Fairview": s("city") === "Fairview, New Jersey, United States",
+      "city with no New Jersey option left for review": s("city2") === "Select..." && row(/^City$/).status === "unmatched",
+      "education end month May": s("endm") === "May",
+      "education end year 2028": s("endy") === "2028",
+      "number box labeled only End date gets the year, never 05/2028": s("endy2") === "2028",
+      "race: East Asian": s("race") === "East Asian",
+      "military: never served": s("mil") === "I have never served in the military",
+      "second run changes nothing": !changed,
+    };
+  },
+  "workday_selfid_live.html": (d, r, second, changed) => {
+    const b = (i) => d.getElementById(i).textContent.trim(), c = (i) => d.getElementById("race" + i).checked;
+    return {
+      "gender Male": b("gender") === "Male",
+      "transgender: No": b("trans") === "No",
+      "Hispanic/Latino: No": b("hisp") === "No",
+      "race: Asian box only": c(1) && [0, 2, 3, 4, 5, 6, 7].every((i) => !c(i)),
+      "veteran: I am not a veteran": b("vet") === "I AM NOT A VETERAN",
+      "veteran without that option: not a protected veteran, never 'identify as a veteran'": b("vet2") === "I am not a protected veteran",
+      "second run changes nothing": !changed,
+    };
+  },
+  "workday_questions.html?case=hourly": (d) => ({
+    "desired pay uses the posted low end when $23 is below it": d.getElementById("desired").value === String(25 * 2080),
+  }),
+  // Part B: local Claude answers the questions the rules cannot. Sensitive, self-ID and signature fields never go to Claude.
+  "workday_questions.html?case=claude": (d, r, second, changed) => {
+    const w = d.defaultView, row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    const sent = (w.claudeCalls[0] || { questions: [] }).questions, asked = (re) => sent.some((q) => re.test(q.question));
+    return {
+      "one batched Claude call with the job": w.claudeCalls.length >= 1 && w.claudeCalls[0].job.company === "Zoetis" && w.claudeCalls[0].job.title === "Finance Intern",
+      "choice answer filled as guessed by claude": d.getElementById("schedule").textContent.trim() === "Regular daytime hours" && row(/schedule/i).status === "guessed" && row(/schedule/i).rule === "claude",
+      "text answer filled as guessed by claude": d.getElementById("bio").value === w.bioAnswer && row(/bring to this role/i).rule === "claude" && /answered by local Claude/.test(row(/bring to this role/i).note),
+      "null answer stays unmatched with Claude's reason": d.getElementById("current").value === "" && row(/current base salary/i).status === "unmatched" && row(/current base salary/i).note === "needs Alex's current pay",
+      "rule answers are not sent as pending": !sent.some((q) => /employed by Zoetis/.test(q.question) && !q.current),
+      "SSN, self-ID, signature, password never sent": !asked(/social security|gender|acknowledg|password/i),
+      "general choice saved for next time": w.remembered["which schedule can you work"] === "Regular daytime hours",
+      "essay and salary not saved": !Object.keys(w.remembered).some((k) => /bring|salary/.test(k)),
+      "second run changes nothing": !changed,
+    };
+  },
+  "workday_questions.html?case=error": (d, r) => {
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    return {
+      "Apply Console not running: rows say so": row(/schedule/i).status === "unmatched" && /Claude is not available/.test(row(/schedule/i).note) && d.getElementById("bio").value === "",
+    };
+  },
+  "workday_questions.html?case=dry": (d) => ({ "Preview never calls Claude": d.defaultView.claudeCalls.length === 0 }),
+  // Answer bank: pressing Next keeps every answered question no fixed rule covers (radios, dropdowns, listboxes too).
+  "learn_harvest.html": (d) => {
+    const w = d.defaultView, saved = w.remembered, keys = Object.keys(saved), btn = (id) => [d.getElementById(id)];
+    return {
+      "Next keeps a radio answer, even for 'this internship'": saved["are you available for the full duration of this internship"] === "Yes",
+      "Next keeps a dropdown answer": w.firstHarvest.some((e) => e.key === "which shift do you prefer" && e.v === "Day" && e.kind === "choice" && e.src === "next"),
+      "Next keeps a Workday listbox answer": saved["which team are you most curious about"] === "Treasury",
+      "Next keeps a short text answer": saved["how many hours per week can you commit during the semester"] === "20",
+      "employer name stored as {company}": saved["have you attended a company info session"] === "No" &&
+        w.firstHarvest.some((e) => e.q === "Have you attended a {company} info session?"),
+      "essay, pay, self-ID, follow-up, search, employer-named value and work entry not kept":
+        !keys.some((k) => /why do you want|salary|gender|if yes|search|building|reason for leaving|job title|company$/.test(k)),
+      "questions a fixed rule answers are not kept": !keys.some((k) => /authorized/.test(k)),
+      "a second Next with nothing changed sends nothing": w.secondHarvest.length === 0,
+      "a real change is learned on its own": w.changed.length === 1 && saved["which shift do you prefer"] === "Night",
+      "Next, Save and Continue count; Apply and the panel do not": w.__autopilotAutofill.isNextButton(btn("next")) &&
+        w.__autopilotAutofill.isNextButton(btn("wd-next")) && !w.__autopilotAutofill.isNextButton(btn("apply")) &&
+        !w.__autopilotAutofill.isNextButton([d.createElement("button"), { id: "autopilot-autofill-host" }]),
+    };
+  },
+  // Answer bank: the same question in other words is filled (amber, with the match shown); a different one is not.
+  "learn_fuzzy.html": (d, r) => {
+    const row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    const picked = (name) => d.querySelector(`input[name=${name}]:checked`)?.parentElement.textContent.trim() || "";
+    return {
+      "reworded question filled from the bank": picked("summer") === "Yes" && row(/summer 2027/).rule === "saved answer" &&
+        row(/summer 2027/).status === "guessed" && /\d+% match to "Are you available to work full time during summer 2027\?"/.test(row(/summer 2027/).note),
+      "a question about a different skill is not filled": picked("sql") === "" && row(/SQL/).status === "unmatched",
+      "another employer's question with {company} is filled": picked("commute") === "Yes",
+      "a negated question is not filled": picked("enrolled") === "" && row(/enrolled/).status === "unmatched",
+      "answers saved by the old version still work": d.getElementById("shift").value === "Day shift" && row(/shift/).rule === "saved answer",
+    };
+  },
+  // Part C: an answer Claude gave before is filled from saved answers, with no Claude question for it.
+  "workday_questions.html?case=kept": (d, r) => {
+    const w = d.defaultView, row = (re) => (r || []).find((x) => re.test(x.label)) || {};
+    const pendingSchedule = w.claudeCalls.some((c) => c.questions.some((q) => /schedule/i.test(q.question) && !q.current));
+    return {
+      "saved Claude answer reused without asking": d.getElementById("schedule").textContent.trim() === "Regular daytime hours" && row(/schedule/i).rule === "saved answer" && !pendingSchedule,
+    };
+  },
+  "fuzzy.html": (d, rows, secondRows) => {
+    const w = d.defaultView, e = (id) => d.getElementById(id), v = (id) => e(id).value;
+    const row = (label, report = rows) => report.find((r) => r.label === label) || {};
+    const school = "Northfield, the State University of New Jersey - Eastport";
+    const matchNote = (label, value) => row(label).note?.startsWith(`matched "${value}" (`) && /\(\d\.\d{2}\)$/.test(row(label).note);
+    const noMatch = row("School (unmatched)");
+    const scores = [...(noMatch.note || "").matchAll(/"[^"]+" \((\d\.\d{2})\)/g)].map((match) => Number(match[1]));
+    return {
+      "async School picks the live Eastport label": w.fuzzyPicked["school--0"] === school && row("School (async)").status === "filled",
+      "async School reports the label and score": matchNote("School (async)", school),
+      "search tries the full, punctuation-free, distinctive, and first-token queries, then stops": w.fuzzyQueries.school.join("|") ===
+        "Northfield University-Eastport|Northfield University Eastport|Northfield Eastport|Northfield",
+      "School opens via Toggle flyout with each query still in the input": w.fuzzySchoolToggles.length === 4 &&
+        w.fuzzySchoolToggles.join("|") === w.fuzzyQueries.school.join("|"),
+      "Westport and Newark alone never produce a filled School": ["unmatched", "guessed"].includes(row("School (other campuses)").status) && !v("wrong-campus").includes("Eastport"),
+      "business school list picks the Eastport business school, not Newark-only": v("school-rbs") === "Northfield Business School - Newark and Eastport",
+      "campus option beats a Newark-only business school": v("school-rbs-campus") === "Northfield, the State University of New Jersey - Eastport",
+      "college within the university gets Northfield Business School": v("college-within") === "Northfield Business School",
+      "university abbreviation matches": v("school-univ") === "Northfield Univ. - Eastport",
+      "en dash matches": v("school-dash") === "Northfield University–Eastport",
+      "misencoded en dash matches": v("school-mojibake") === "Northfield University\u00e2\u20ac\u201cEastport",
+      "uppercase school matches": v("school-uppercase") === "NORTHFIELD NEW EASTPORT",
+      "the typo matches as a guess": v("school-typo") === "Northfield Eastport" && row("School (typo)").status === "guessed" && matchNote("School (typo)", v("school-typo")),
+      "unmatched report lists the top three option scores in order": !v("school-no-match") && noMatch.status === "unmatched" && scores.length === 3 &&
+        scores[0] < 0.5 && scores[0] >= scores[1] && scores[1] >= scores[2],
+      "NJ beats other New states": v("state-code") === "NJ" && row("State (code)").status === "filled",
+      "N.J. beats other New states": v("state-dotted") === "N.J." && row("State (dotted code)").status === "filled",
+      "full name with state code beats other New states": v("state-long") === "New Jersey (NJ)" && row("State (name and code)").status === "filled",
+      "equivalent state options are a low-margin guess": ["NJ", "N.J.", "New Jersey (NJ)"].includes(v("state-tied")) && row("State (equivalent options)").status === "guessed",
+      "Bachelor of Science beats Arts and a generic Bachelor’s degree": v("degree") === "Bachelor of Science (BS)" && row("Degree").status === "filled",
+      "B.S. beats BA": v("degree-dotted") === "B.S." && row("Degree (dotted code)").status === "filled",
+      "plain combobox uses aria-owns and reaches the four-letter query": v("city-search") === "Fairview" && w.fuzzyQueries.city.join("|") === "Fairview|Brid",
+      "Greenhouse Country opens via click, ArrowDown, then Toggle flyout": w.fuzzyCountryEvents.join("|") === "control|arrow|toggle",
+      "Greenhouse react-select keeps United States and reports it filled": w.fuzzyPicked.country === "United States +1" &&
+        e("country-shell").querySelector(".select__single-value .iti__us + span")?.textContent === "+1" &&
+        row("Country").status === "filled" && matchNote("Country", "United States +1"),
+      "the hidden intl-tel-input list and visible list owned by another control are untouched": !w.fuzzyPicked.hidden && !w.fuzzyPicked.foreign && e("iti-countries").closest("[hidden]") &&
+        e("iti-countries").textContent.trim() === "United States+1" && v("phone") === w.__AUTOPILOT_PROFILE.phone,
+      "standalone intl-tel-input chooses by country code": w.fuzzyPicked.flag === "us" && row("Country (flag picker)").value === "États-Unis+1" && row("Country (flag picker)").status === "filled",
+      "React select verifies a shortened selected label without an icon": row("Country (short label)").status === "filled",
+      "React select verifies a matching flag with different selected text": row("Country (matching flag)").status === "filled",
+      "React select rejects a placeholder even when the flag matches": w.fuzzyPicked["country-placeholder"] === "United States" &&
+        row("Country (placeholder)").status === "failed",
+      "the second fill keeps each selected fuzzy field": rows.filter((r) => ["filled", "guessed"].includes(r.status)).every((r) => row(r.label, secondRows).status === "kept"),
+    };
+  },
+};
+// Per-page setup: a fake resume file, answers handed in as Claude would, and a remembered custom answer.
+const OPTS = {
+  "workday_frames.html": { setup: (w, code) => { w.frameChecks = w.checkFrames(code["content.js"]); } },
+  "fuzzy.html": { setup: (w) => w.startFuzzyTiming() },
+  "workday_questions.html?case=claude": { setup: (w) => {
+    w.claudeCalls = []; w.remembered = {}; w.bioAnswer = "Curiosity and a habit of checking the numbers twice.";
+    w.__autopilotRemember = (k, v) => { w.remembered[k] = v; };
+    w.__autopilotAskClaude = async (req) => {
+      w.claudeCalls.push(req);
+      const answers = { "What would you bring to this role?": w.bioAnswer, "Which schedule can you work?": "Regular daytime hours" };
+      return { answers: req.questions.map((q) => ({ key: q.key, answer: answers[q.question] ?? null,
+        reason: answers[q.question] ? "from the resume" : "needs Alex's current pay" })) };
+    };
+  } },
+  "workday_questions.html?case=error": { setup: (w) => { w.__autopilotAskClaude = async () => ({ error: "connection refused" }); } },
+  "workday_questions.html?case=dry": { dry: true, setup: (w) => {
+    w.claudeCalls = [];
+    w.__autopilotAskClaude = async (req) => { w.claudeCalls.push(req); throw new Error("Preview called Claude"); };
+  } },
+  "learn_harvest.html": { setup: (w) => {
+    w.remembered = {};
+    w.__autopilotRemember = (k, v) => { w.remembered[k] = v; };
+    w.firstHarvest = w.__autopilotAutofill.harvest();
+    w.secondHarvest = w.__autopilotAutofill.harvest();
+    const shift = w.document.getElementById("shift");
+    shift.value = "n";
+    w.changed = w.__autopilotAutofill.learn(shift);
+  } },
+  "learn_fuzzy.html": { setup: (w) => {
+    const at = "2026-11-20T00:00:00Z";
+    w.__autopilotAutofill.setSaved({
+      "are you available to work full time during summer 2027": { q: "Are you available to work full time during summer 2027?", v: "Yes", kind: "choice", src: "next", at },
+      "do you have at least 1 year of experience with excel": { q: "Do you have at least 1 year of experience with Excel?", v: "Yes", kind: "choice", src: "next", at },
+      "can you commute to the company office in parsippany": { q: "Can you commute to the {company} office in Parsippany?", v: "Yes", kind: "choice", src: "next", at },
+      "are you currently enrolled as a fulltime student": { q: "Are you currently enrolled as a full-time student?", v: "Yes", kind: "choice", src: "next", at },
+      "what shift do you prefer": "Day shift",
+    });
+  } },
+  "workday_questions.html?case=kept": { setup: (w) => {
+    w.claudeCalls = [];
+    w.__autopilotAutofill.setSaved({ "which schedule can you work": "Regular daytime hours" });
+    w.__autopilotAskClaude = async (req) => { w.claudeCalls.push(req); return { answers: [] }; };
+  } },
+  "workday_myexp.html": { setup: standInResume },
+  "workday_myexp_real.html": { setup: (w) => {
+    standInResume(w);
+    const d = w.document, skills = d.getElementById("skills");
+    w.startedWithoutEducation = !d.getElementById("education-1-heading") && d.getElementById("add-education").textContent === "Add";
+    skills.value = "SQL";
+    skills.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }));
+    w.ignoredZeroEnter = w.promptEnters.pop()?.[1] === 0 && skills.value === "SQL";
+    skills.value = "";
+    const schoolAdded = new w.MutationObserver(() => {
+      const school = d.getElementById("school-1");
+      if (!school) return;
+      schoolAdded.disconnect();
+      w.schoolShortcutInjected = d.activeElement === school;
+      if (w.schoolShortcutInjected) school.value = "f";
+    });
+    schoolAdded.observe(d.getElementById("add-education").parentElement, { childList: true });
+  } },
+  "workday_myexp_real.html?requiredFrom": { setup: standInResume },
+  "workday_myexp_real.html?zeroWork": { setup: (w) => {
+    standInResume(w);
+    const add = w.document.getElementById("add-work");
+    w.startedWithoutWork = add.textContent === "Add" && !add.parentElement.querySelector("h5");
+  } },
+  "greenhouse": {
+    src: "about:blank",
+    setup: (w) => {
+      const d = w.document;
+      d.body.innerHTML = `<style>.field{margin:12px}.select__control{border:1px solid;padding:4px} [role=option]{padding:4px} input{min-height:20px}</style>
+        <div class="field"><label id="gh-country-label">Country *</label><div class="iti"><div id="gh-country" class="iti__selected-flag" role="combobox" tabindex="0" aria-labelledby="gh-country-label" aria-controls="gh-countries" title="Select country"><span class="iti__flag"></span></div></div></div>
+        <label><input id="gh-privacy" type="checkbox" required>Please confirm you agree to our privacy policy - more information can be found here</label>
+        <label><input id="gh-pdf" type="checkbox" required>Please note that submitting your CV in a format other than a PDF can cause formatting issues</label>
+        <fieldset><legend>Languages</legend><input type="checkbox" class="language" aria-label="French"><input type="checkbox" class="language" aria-label="Mandarin Chinese"></fieldset>
+        <input type="checkbox" required aria-label="Unrecognized required question">
+        <label><input id="gh-negative" type="checkbox">I do not agree to the privacy policy</label>
+        <section><span>Resume/CV</span><label for="gh-doc-17">Attach</label><input id="gh-doc-17" type="file"><span id="gh-upload"></span></section>`;
+      standInResume(w);
+      d.getElementById("gh-doc-17").onchange = (e) => { d.getElementById("gh-upload").textContent = e.target.files[0].name; };
+      const combo = (id, label, choices, mode, reject = false) => {
+        const field = d.createElement('div'); field.className = 'field';
+        field.innerHTML = `<label for="${id}">${label} *</label><div class="select__control"><div><span class="select__single-value"></span><div><input id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}-list"></div></div><input type="hidden"></div>`;
+        d.body.appendChild(field);
+        const input = d.getElementById(id), control = input.closest('.select__control');
+        const close = () => { d.getElementById(id + '-list')?.remove(); input.setAttribute('aria-expanded', 'false'); };
+        const open = () => {
+          if (d.getElementById(id + '-list')) return;
+          const menu = d.createElement('div'); menu.id = id + '-list'; menu.setAttribute('role', 'listbox');
+          for (const choice of choices) {
+            const option = d.createElement('div'); option.setAttribute('role', 'option'); option.textContent = choice;
+            option.onmousedown = (e) => e.preventDefault();
+            option.onclick = () => { if (reject) return; control.querySelector('.select__single-value').textContent = choice; control.querySelector('[type=hidden]').value = choice; input.value = ''; close(); };
+            menu.appendChild(option);
+          }
+          // Keep rejected options beside the input to catch verification that mistakes a menu for a selection.
+          (reject ? input.parentElement : d.body).appendChild(menu); input.setAttribute('aria-expanded', 'true');
+        };
+        control.onmousedown = (e) => { if (mode === 'mouse' && d.activeElement === input && e.button === 0) open(); };
+        input.onkeydown = (e) => { if (e.key === 'ArrowDown' && d.activeElement === input) open(); if (e.key === 'Escape') close(); };
+      };
+      combo('gh-school', 'School', ['Northfield University-Newark NJ US', 'Northfield University-Eastport NJ US'], 'mouse');
+      combo('gh-year', 'Are you currently in your penultimate or last year of university (junior or senior)?', ['No', 'Yes'], 'keyboard');
+      combo('gh-gpa', 'Please select your achieved or expected GPA for your Bachelors Degree:', ['3.5 - 3.74', '3.75 - 3.89', '3.9 - 4.0'], 'keyboard');
+      combo('gh-privacy-choice', 'Please confirm you agree to our privacy policy - more information can be found here', ['I disagree', 'I agree'], 'keyboard');
+      combo('gh-pdf-choice', 'Please note that submitting your CV in a format other than a PDF can cause formatting issues', ['I acknowledge'], 'keyboard');
+      combo('gh-rejected', 'Preferred location', ['New York'], 'mouse', true);
+      const country = d.getElementById('gh-country');
+      country.onmousedown = () => {
+        if (d.getElementById('gh-countries')) return;
+        const list = d.createElement('ul'); list.id = 'gh-countries'; list.setAttribute('role', 'listbox');
+        for (const [name, code] of [['Canada', 'ca'], ['United States', 'us']]) {
+          const option = d.createElement('li'); option.setAttribute('role', 'option'); option.dataset.countryCode = code; option.textContent = name + ' +1';
+          option.onmousedown = (e) => e.preventDefault();
+          option.onclick = () => { w.setTimeout(() => { country.title = name + ': +1'; country.firstElementChild.className = 'iti__flag iti__' + code; list.remove(); }, 30); };
+          list.appendChild(option);
+        }
+        d.body.appendChild(list);
+      };
+    },
+  },
+  "resume_upload.html?case=dry": {
+    dry: true,
+    setup: (w) => {
+      w.providerCalls = 0;
+      w.__autopilotResumeProvider = () => {
+        w.providerCalls++;
+        throw new Error("Dry run called the resume provider");
+      };
+    },
+  },
+  "work2.html": { setup: standInResume },
+  "stale.html?case=dry": { dry: true },
+  "extras.html": {
+    setup: (w) => {
+      standInResume(w);
+      w.__autopilotAutofill.setSaved({ "whats your favorite programming language": "Python" });
+    },
+    answers: [{ match: "why do you want to work at", text: "Because Acme builds things I want to learn from." }],
+  },
+};
+async function loadFrame(src) {
+  // Fresh copy every run: a cached fixture page from before an edit made checks fail for no real reason.
+  const f = document.createElement("iframe"); f.src = src === "about:blank" ? src : src + (src.includes("?") ? "&" : "?") + "v=" + Date.now();
+  const loaded = new Promise((r) => (f.onload = r)); document.body.appendChild(f);
+  await loaded; return f;
+}
+(async () => {
+  const code = {}; for (const f of ["profile.js", "engine.js", "content.js"]) code[f] = await (await fetch("../" + f + "?" + Date.now())).text();
+  const result = { pages: {}, pass: 0, fail: 0, ms: {}, secondRunChanged: {} };
+  const lines = [];
+  for (const [page, check] of Object.entries(PAGES)) {
+    const opt = OPTS[page] || {};
+    const f = await loadFrame(opt.src || page), w = f.contentWindow;
+    w.eval(code["profile.js"]); w.eval(code["engine.js"]);
+    w.__autopilotUploadWait = 300;
+    if (page.startsWith("resume_upload.html?")) standInResume(w);
+    if (opt.setup) opt.setup(w, code);
+    const t0 = performance.now(); const rows = await w.__autopilotAutofill.run({ dry: opt.dry || false, answers: opt.answers || [] }); result.ms[page] = Math.round(performance.now() - t0);
+    if (w.fuzzyTimings) result.fuzzyTimings = w.fuzzyTimings;
+    const snap = () => JSON.stringify([...w.document.querySelectorAll("input,select,textarea,button[aria-haspopup],.select__single-value,[class*='multi-value__label'],[data-automation-id=selectedItem],.iti__selected-flag")]
+      .map((e) => e.type === "checkbox" || e.type === "radio" ? e.checked : e.value === undefined || e.tagName === "BUTTON" ? [e.textContent, e.title] : e.value));
+    const before = snap(); const secondRows = await w.__autopilotAutofill.run({ dry: opt.dry || false, answers: opt.answers || [] }); result.secondRunChanged[page] = snap() !== before;
+    const checks = check(w.document, rows, secondRows, result.secondRunChanged[page]); result.pages[page] = checks;
+    for (const [name, ok] of Object.entries(checks)) { ok ? result.pass++ : result.fail++; if (!ok) lines.push(`<span class="bad">FAIL</span> ${page}: ${name}`); }
+    lines.push(`${page}: ${Object.values(checks).filter(Boolean).length}/${Object.keys(checks).length} ok, ${rows.length} fields, ${result.ms[page]} ms, 2nd run changed: ${result.secondRunChanged[page]}`);
+  }
+  lines.push(`<b class="${result.fail ? "bad" : "ok"}">${result.pass} passed, ${result.fail} failed</b>`);
+  document.getElementById("out").innerHTML = lines.join("\n");
+  window.__suite = result;
+})();
+</script>

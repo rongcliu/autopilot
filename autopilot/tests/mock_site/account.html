@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Create an account - Acme Analytics</title><link rel="stylesheet" href="style.css">
+<script>if (localStorage.acct) location.replace('signin.html' + location.search);</script></head><body>
+<h1>Create an account</h1>
+<form id="f">
+<label for="email">Email</label><input type="email" id="email" name="email">
+<label for="pw">Password</label><input type="password" id="pw" name="pw">
+<label for="pw2">Confirm password</label><input type="password" id="pw2" name="pw2">
+<p><input type="checkbox" id="terms"> <label for="terms" style="display:inline">I agree to the terms of use</label></p>
+<div id="err" class="err" role="alert"></div>
+<button type="submit">Create Account</button>
+</form>
+<script>
+f.onsubmit = (event) => {
+  event.preventDefault();
+  const e = email.value, p = pw.value;
+  if (!e || !p || p !== pw2.value || !terms.checked) { err.textContent = 'Please complete every field and accept the terms.'; return; }
+  localStorage.acct = JSON.stringify({ e, p });
+  location.href = 'verify.html' + location.search;
+};
+</script></body></html>

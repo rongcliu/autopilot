@@ -1,0 +1,118 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle Cloud (JET lists)</title>
+<link rel="stylesheet" href="oraclejet/redwood/oj-redwood-min.css"><link rel="stylesheet" href="style.css"></head><body>
+<h1>2026 Winter Intern - Accounting - Howmet-like</h1><h2>Address</h2>
+<!-- Oracle Cloud Candidate Experience (Howmet, 2026-12-13) draws Country, Postal Code, County, City, State, Currency, and the
+     Education form's Degree and Major with Oracle JET's real oj-select-single: a click or key opens a drop-down whose
+     typing goes into a second, hidden search box; options are li[role=row] in a grid; only ~25 rows show before
+     scrolling. Postal Code / County / City / State have no options until Country is chosen, and load a moment later. -->
+<div id="app" data-oj-binding-provider="none">
+  <div class="row"><label for="country|input">Country *</label>
+    <oj-select-single id="country" label-edge="none" label-hint="Country" item-text="label" required></oj-select-single></div>
+  <div class="row"><label for="addr1">Address Line 1 *</label><input id="addr1" name="addressLine1" autocomplete="off" required></div>
+  <div class="row"><label for="addr2">Address Line 2</label><input id="addr2" name="addressLine2"></div>
+  <div class="row"><label for="postalCode|input">Postal Code *</label>
+    <oj-select-single id="postalCode" label-edge="none" label-hint="Postal Code" item-text="label" required></oj-select-single></div>
+  <div class="row"><label for="region1|input">County</label>
+    <oj-select-single id="region1" label-edge="none" label-hint="County" item-text="label"></oj-select-single></div>
+  <div class="row"><label for="town|input">City *</label>
+    <oj-select-single id="town" label-edge="none" label-hint="City" item-text="label" required></oj-select-single></div>
+  <div class="row"><label for="region2|input">State *</label>
+    <oj-select-single id="region2" label-edge="none" label-hint="State" item-text="label" required></oj-select-single></div>
+  <div class="row"><label for="currency|input">Currency Code *</label>
+    <oj-select-single id="currency" label-edge="none" label-hint="Currency Code" item-text="label" required></oj-select-single></div>
+  <h2>Education</h2>
+  <div id="edu-list"></div>
+  <div id="edu-form"></div>
+  <button type="button" id="edu-add"><span>Add Education</span></button>
+</div>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+window.jetReady = (ADP) => {
+  const $ = (id) => document.getElementById(id);
+  // Variants: ?country=wrong (an earlier try left "United States Minor Outlying Islands"), ?late=1 (Country's list
+  // loads 1.5 s after the page), ?degrees=alt (no "Bachelor's Degree": "4-Year Degree (Bachelor's)"),
+  // ?majors=nofinance (only look-alikes such as "Applied Finance": Major must stay empty)
+  const q = new URLSearchParams(location.search);
+  const list = (names) => new ADP(names.map((n) => ({ value: n, label: n })), { keyAttributes: "value" });
+  const COUNTRIES = ["Afghanistan", "Albania", "Algeria", "American Samoa", "Andorra", "Angola", "Argentina", "Armenia", "Australia",
+    "Austria", "Bahamas", "Bahrain", "Bangladesh", "Belgium", "Belize", "Benin", "Bermuda", "Bolivia", "Brazil", "Bulgaria",
+    "Cambodia", "Cameroon", "Canada", "Chile", "China", "Colombia", "Costa Rica", "Croatia", "Cuba", "Cyprus", "Denmark",
+    "Ecuador", "Egypt", "France", "Germany", "Ghana", "Greece", "Guam", "Hungary", "India", "Ireland", "Italy", "Japan", "Kenya",
+    "Mexico", "Netherlands", "Norway", "Peru", "Poland", "Portugal", "Puerto Rico", "Spain", "Sweden", "Turkey", "Ukraine",
+    "United Arab Emirates", "United Kingdom", "United States Minor Outlying Islands", "United States", "Uruguay", "Vietnam"];
+  const P = { postalCode: ["07990", "07991", "07992"], region1: ["Greene", "Essex", "Middlesex"],
+    town: ["Fairview", "Lakeside", "Bloomfield"], region2: ["New Jersey", "New York", "Ohio"] };
+  if (q.get("late")) { $("country").data = list([]); setTimeout(() => { $("country").data = list(COUNTRIES); }, 1500); }
+  else $("country").data = list(COUNTRIES);
+  if (q.get("country") === "wrong") $("country").value = "United States Minor Outlying Islands";
+  $("currency").data = list(["Euro", "Japanese Yen", "Pound Sterling", "US Dollar"]);
+  $("currency").value = "US Dollar";   // Oracle shows its default currency already chosen
+  for (const id of Object.keys(P)) $(id).data = list([]);
+  $("country").addEventListener("valueChanged", (e) => {
+    for (const id of Object.keys(P)) { $(id).value = null; $(id).data = list([]); }
+    if (e.detail.value === "United States") setTimeout(() => { for (const id of Object.keys(P)) $(id).data = list(P[id]); }, 1200);
+  });
+  const MAJORS = ["Accounting", "Actuarial Science", "Advertising", "Aerospace Engineering", "Agriculture", "Anthropology",
+    "Applied Finance", "Applied Mathematics", "Architecture", "Art History", "Biochemistry", "Biology", "Business Administration",
+    "Chemical Engineering", "Chemistry", "Civil Engineering", "Communications", "Computer Engineering", "Computer Science",
+    "Criminal Justice", "Data Science", "Economics", "Education", "Electrical Engineering", "English", "Environmental Science",
+    "Finance and Accounting", "Financial Engineering", "Finance", "History", "Human Resources", "Industrial Engineering",
+    "Information Systems", "International Business", "Journalism", "Marketing", "Mathematics", "Mechanical Engineering"];
+  const edus = [];
+  // Like Oracle, the Add Education form is built when Add is pressed (its fields are new to the page then).
+  // School is a search box that lists suggestions only for real key presses (Oracle's Educational Institution).
+  const SCHOOLS = ["Northfield University : Westport", "Northfield University : Eastport", "Northfield University : Newark",
+    "Princeton University", "Seton Hall University"];
+  let school = "";
+  $("edu-add").onclick = () => {
+    $("edu-add").hidden = true; school = "";
+    $("edu-form").innerHTML = `
+      <div class="row"><label for="degree|input">Degree *</label>
+        <oj-select-single id="degree" label-edge="none" label-hint="Degree" item-text="label" required></oj-select-single></div>
+      <div class="row"><label for="major|input">Major</label>
+        <oj-select-single id="major" label-edge="none" label-hint="Major" item-text="label"></oj-select-single></div>
+      <div class="row"><label for="school">School</label>
+        <input id="school" name="educationalEstablishment" role="combobox" aria-autocomplete="list" aria-controls="school-list"
+          placeholder="Start typing to see suggestions" autocomplete="off"><ul id="school-list" role="listbox" hidden></ul></div>
+      <button type="button" id="edu-cancel">CANCEL</button> <button type="button" id="edu-save">ADD EDUCATION</button>`;
+    // Oracle's content-item order: "Post-Bachelor's Degree" sits before "Bachelor's Degree" and both say "bachelor"
+    $("degree").data = list(q.get("degrees") === "alt" ? ["Some College", "Post-Bachelor's Degree", "Pre-Bachelor's Certificate",
+      "4-Year Degree (Bachelor's)", "Graduate Degree (Master's)", "Doctorate"] : ["High School Diploma", "Associate's Degree",
+      "Post-Bachelor's Degree", "Bachelor's Degree", "Master's Degree", "Doctorate", "Other"]);
+    $("major").data = list(q.get("majors") === "nofinance" ? MAJORS.filter((m) => m !== "Finance") : MAJORS);
+    const box = $("school"), ul = $("school-list");
+    box.addEventListener("keyup", (e) => {
+      if (!e.isTrusted) return;
+      const q = box.value.toLowerCase();
+      ul.innerHTML = "";
+      SCHOOLS.filter((x) => q && x.toLowerCase().includes(q)).forEach((x) => {
+        const li = document.createElement("li"); li.setAttribute("role", "option"); li.id = "s" + ul.children.length; li.textContent = x;
+        li.addEventListener("click", () => { school = x; box.value = x; ul.hidden = true; });
+        ul.appendChild(li);
+      });
+      ul.hidden = !ul.children.length;
+    });
+    $("edu-cancel").onclick = () => { $("edu-form").innerHTML = ""; $("edu-add").hidden = false; };
+    $("edu-save").onclick = () => {
+      if (!$("degree").value) return;
+      edus.push({ degree: $("degree").value, major: $("major").value || "", school });
+      $("edu-list").innerHTML = edus.map((e) => `<div class="tile">${e.school}<br>${e.degree}</div>`).join("");
+      $("edu-form").innerHTML = ""; $("edu-add").hidden = false;
+    };
+  };
+  $("next").onclick = () => {
+    const v = (id) => $(id).value || "";
+    const miss = ["country", "postalCode", "town", "region2", "currency"].filter((id) => !v(id));
+    if (!$("addr1").value) miss.push("addr1");
+    if (!edus.length) miss.push("education");
+    if (miss.length) { $("err").textContent = "Required: " + miss.join(", "); return; }
+    sessionStorage.jet = JSON.stringify({ country: v("country"), postal: v("postalCode"), county: v("region1"), city: v("town"),
+      state: v("region2"), currency: v("currency"), addr1: $("addr1").value, edu: edus });
+    location.href = "step3.html";
+  };
+  window.jetLoaded = true;
+};
+</script>
+<script src="oraclejet/require.js"></script><script src="oraclejet/boot.js"></script>
+</body></html>

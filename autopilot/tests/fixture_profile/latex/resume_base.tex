@@ -1,0 +1,99 @@
+% Base resume for the made-up test person (source of truth for the test copy).
+% Compile with pdfLaTeX (Overleaf default). Single column, no tables or icons, so ATS parsers read it cleanly.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.5in]{geometry}
+% Never join letters (no fi/fl ligatures), so ATS text extraction reads plain letters.
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,
+    ItalicFont=*-italic,BoldItalicFont=*-bolditalic,Ligatures=NoCommon]   % Times-like, ligatures off
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage{mathptmx}          % Times
+  \usepackage{microtype}
+  \DisableLigatures{encoding=*,family=*}
+  \input{glyphtounicode}\pdfgentounicode=1
+\fi
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\hyphenpenalty=10000 \exhyphenpenalty=10000   % never split words across lines
+\usepackage{ragged2e}
+\RaggedRight                                    % left-aligned: even word spacing, no stretched lines
+\tolerance=9999 \emergencystretch=3em           % keep ragged lines from running into the margin
+\frenchspacing\AtBeginDocument{\spaceskip=2.5pt\relax}   % every word space is exactly 2.5pt (no stretch, no wider gap after periods)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlist[itemize]{leftmargin=*,labelindent=0pt,labelsep=0.08in,itemsep=0pt,topsep=1pt,parsep=0pt,partopsep=0pt}
+
+% Section heading: bold caps with a thick rule underneath
+\newlength{\sectgap}\setlength{\sectgap}{5pt}
+\newcommand{\sect}[1]{\vspace{\sectgap}{\fontsize{11}{13}\selectfont\textbf{#1}}\par\vspace{-8pt}\rule{\textwidth}{1.2pt}\par\vspace{1pt}}
+
+% Entry: bold org + location on line 1, italic role + dates on line 2
+\newcommand{\entry}[4]{%
+  \textbf{#1}\hfill\textbf{#2}\par
+  \textit{#3}\hfill\textit{#4}\par}
+
+\begin{document}
+
+\begin{center}
+  {\fontsize{15}{18}\selectfont\textbf{ALEX RIVERA}}\\[3pt]
+  Fairview, NJ $|$ (555) 555-0123 $|$ \href{mailto:alex.rivera@example.com}{alex.rivera@example.com} $|$ \href{https://linkedin.com/in/alex-rivera-example}{linkedin.com/in/alex-rivera-example}
+\end{center}
+\vspace{-6pt}
+
+\sect{EDUCATION}
+\textbf{NORTHFIELD UNIVERSITY}\hfill\textbf{Eastport, NJ}\par
+\textbf{Northfield Business School}\hfill\textit{Expected May 2028}\par
+\textit{Bachelor of Science in Finance}\hfill Cumulative GPA: 3.5/4.0\par
+\begin{itemize}
+  \item Relevant Coursework: Financial Management | Statistical Methods for Business | Investment Analysis | Corporate Finance
+\end{itemize}
+
+\setlength{\sectgap}{1pt}\sect{PROFESSIONAL EXPERIENCE}\vspace{-3pt}
+\entry{Northfield Consulting Society}{Eastport, NJ}{Consulting Analyst}{Sep. 2026 - Dec. 2026}
+\begin{itemize}
+  \item Led the funding workstream for a 5-analyst team advising a local nonprofit, presenting a financing plan to its board
+  \item Compared how 8 similar organizations funded expansions and summarized the options in a one-page playbook
+  \item Modeled 3 financing routes in Excel to show the client each route's risks and benefits
+\end{itemize}
+
+\entry{Harbor Analytics}{Lakeside, NJ}{Operations Intern}{Jun. 2026 - Aug. 2026}
+\begin{itemize}
+  \item Built an Excel and Power Query model that combined 2,000+ order records to show profit per product line
+  \item Wrote SQL queries to compare weekly sales against the prior year and flag unusual weeks
+  \item Added a barcode check to the packing workflow so shipped items matched their orders
+\end{itemize}
+
+\entry{Summit Resale LLC}{Fairview, NJ}{Founder and Operator}{May 2022 - Aug. 2026}
+\begin{itemize}
+  \item Ran an online resale business for 4 years, researching products, pricing against competing listings, and tracking inventory
+  \item Automated order processing with an Excel tool that cut manual entry by 80\%
+\end{itemize}
+
+\entry{Community Tax Clinic}{Eastport, NJ}{Tax Preparer}{Jan. 2026 - Apr. 2026}
+\begin{itemize}
+  \item Prepared 20+ individual tax returns as a certified volunteer preparer
+  \item Reviewed client documents to flag missing items before filing
+\end{itemize}
+
+\setlength{\sectgap}{1pt}\sect{LEADERSHIP ACTIVITIES}\vspace{-3pt}
+\entry{Northfield Consulting Society}{Eastport, NJ}{Vice President of Client Partnerships}{Dec. 2026 - Present}
+\begin{itemize}
+  \item Maintain relationships with nonprofit partners across 4 completed projects and plan the next semester's engagements
+  \item Pitch prospective nonprofit clients to build the club's pipeline
+\end{itemize}
+
+\entry{Pathway Leaders Network}{Eastport, NJ}{Professional Development Chair}{May 2026 - Present}
+\begin{itemize}
+  \item Lead workshops on resumes and interviewing, each drawing 60+ attendees
+  \item Hosted a mixer for 80+ students and 15 professionals from 6 industries
+\end{itemize}
+
+\setlength{\sectgap}{1pt}\sect{SKILLS AND INTERESTS}
+\textbf{Technical Skills:} Excel (Power Query, PivotTables, XLOOKUP), SQL, Tableau\par
+\textbf{Interests:} Hiking, Chess, Pickleball
+
+\end{document}

@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Empty work history</title>
+<!-- Regression page: the work section starts with no entries, only an Add button. -->
+<style>body{font:14px system-ui;max-width:700px;margin:20px auto} label{display:block;margin-top:6px} .entry{border:1px solid #ccc;padding:8px;margin:8px 0}</style>
+<label for="fn">First Name*</label><input id="fn" required>
+<label for="ln">Last Name*</label><input id="ln" required>
+<label for="em">Email*</label><input id="em" type="email" required>
+<label for="ph">Phone</label><input id="ph">
+<div id="work-section">
+  <h3>Work Experience</h3>
+  <div id="work-list"></div>
+  <button type="button" id="add">+ Add</button>
+</div>
+<script>
+  let n = 0;
+  document.getElementById("add").addEventListener("click", () => {
+    n++;
+    const d = document.createElement("div"); d.className = "entry";
+    d.innerHTML = `<label for="jt${n}">Job Title</label><input id="jt${n}"><label for="co${n}">Company</label><input id="co${n}">`;
+    document.getElementById("work-list").appendChild(d);
+  });
+</script>

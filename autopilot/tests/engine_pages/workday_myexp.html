@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday My Experience test</title>
+<!-- Modeled on the live Lummus Technology Workday page:
+     - four "Work Experience N" panels, each with segmented Month/Year date inputs (dateSectionMonth-input,
+       dateSectionYear-input) inside a role=group labelled From / To, plus an "I currently work here" box;
+     - Education 1 with a "School or University" prompt (search on Enter, picks become chips) and From/To years;
+     - a Resume/CV section whose required file box is labelled only "Upload a file (5MB max)". -->
+<style>
+  body{font:14px system-ui;max-width:700px;margin:20px auto} .panel{border:1px solid #ccc;padding:8px;margin:10px 0}
+  .fld{margin:6px 0} .pop{position:absolute;background:#fff;border:1px solid #888;width:300px;z-index:10}
+  [role=option]{padding:4px 8px;cursor:pointer} input[data-automation-id^=dateSection]{width:50px}
+  [data-automation-id=selectedItem]{display:inline-block;background:#eef;border-radius:10px;padding:2px 8px}
+</style>
+<h2>My Experience</h2>
+<div id="work"></div>
+
+<h3>Education</h3>
+<div class="panel" data-automation-id="education-1" role="group" aria-labelledby="edu1">
+  <h4 id="edu1">Education 1</h4>
+  <div class="fld" data-automation-id="formField-schoolItem">
+    <label for="school">School or University<abbr>*</abbr></label>
+    <div data-automation-id="multiSelectContainer">
+      <ul data-automation-id="selectedItemList" id="pills-school"></ul>
+      <input id="school" data-uxi-widget-type="selectinput" data-automation-id="searchBox" placeholder="Search">
+      <span data-automation-id="promptIcon">≡</span>
+    </div>
+  </div>
+  <div class="fld"><label for="fos">Field of Study</label><input id="fos"></div>
+  <div class="fld" role="group" aria-labelledby="eduFromL" data-automation-id="formField-firstYearAttended">
+    <label id="eduFromL">From</label>
+    <div data-automation-id="dateInputWrapper"><input id="edu-from-y" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div>
+  </div>
+  <div class="fld" role="group" aria-labelledby="eduToL" data-automation-id="formField-lastYearAttended">
+    <label id="eduToL">To (Actual or Expected)</label>
+    <div data-automation-id="dateInputWrapper"><input id="edu-to-y" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div>
+  </div>
+</div>
+
+<div data-automation-id="resumeSection">
+  <h4>Resume/CV</h4>
+  <label for="resume">Upload a file (5MB max)<abbr>*</abbr></label>
+  <input id="resume" type="file" data-automation-id="file-upload-input-ref" required>
+</div>
+
+<script>
+// Four work panels, built the way Workday nests them.
+const work = document.getElementById("work");
+for (let n = 1; n <= 4; n++) {
+  const p = document.createElement("div");
+  p.className = "panel"; p.setAttribute("data-automation-id", "workExperience-" + n); p.setAttribute("role", "group"); p.setAttribute("aria-labelledby", "wh" + n);
+  p.innerHTML = `<h4 id="wh${n}">Work Experience ${n}</h4>
+    <div class="fld"><label for="t${n}">Job Title<abbr>*</abbr></label><input id="t${n}" data-automation-id="jobTitle"></div>
+    <div class="fld"><label for="c${n}">Company<abbr>*</abbr></label><input id="c${n}" data-automation-id="company"></div>
+    <div class="fld"><label for="l${n}">Location</label><input id="l${n}" data-automation-id="location"></div>
+    <div class="fld"><label><input type="checkbox" id="cur${n}" data-automation-id="currentlyWorkHere"> I currently work here</label></div>
+    <div class="fld" role="group" aria-labelledby="fl${n}" data-automation-id="formField-startDate"><label id="fl${n}">From<abbr>*</abbr></label>
+      <div data-automation-id="dateInputWrapper"><input id="fm${n}" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton"><input id="fy${n}" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div></div>
+    <div class="fld" role="group" aria-labelledby="tl${n}" data-automation-id="formField-endDate"><label id="tl${n}">To</label>
+      <div data-automation-id="dateInputWrapper"><input id="tm${n}" data-automation-id="dateSectionMonth-input" aria-label="Month" role="spinbutton"><input id="ty${n}" data-automation-id="dateSectionYear-input" aria-label="Year" role="spinbutton"></div></div>
+    <div class="fld"><label for="d${n}">Role Description</label><textarea id="d${n}" data-automation-id="description"></textarea></div>`;
+  work.appendChild(p);
+}
+
+// School prompt: search on Enter, pick becomes a chip, box clears on blur.
+const school = document.getElementById("school"), pills = document.getElementById("pills-school");
+let pop = null;
+const close = () => { if (pop) { pop.remove(); pop = null; } };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); }, true);
+school.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const q = school.value.toLowerCase();
+  const all = ["Northfield University-Westport", "Northfield University-Eastport", "Northfield University-Newark", "Princeton University"];
+  close(); pop = document.createElement("div"); pop.className = "pop";
+  const lb = document.createElement("div"); lb.setAttribute("role", "listbox");
+  for (const s of all.filter((x) => x.toLowerCase().includes(q.split(/[\s-]/)[0]))) {
+    const o = document.createElement("div"); o.setAttribute("role", "option"); o.setAttribute("data-automation-id", "promptOption"); o.textContent = s;
+    o.onclick = () => { const li = document.createElement("li"); li.setAttribute("data-automation-id", "selectedItem"); li.textContent = s; pills.appendChild(li); school.value = ""; close(); };
+    lb.appendChild(o);
+  }
+  pop.appendChild(lb); document.body.appendChild(pop);
+});
+school.addEventListener("blur", () => { school.value = ""; });
+</script>

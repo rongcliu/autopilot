@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application Questions 2 of 2</title>
+<link rel="stylesheet" href="style.css"><style>.sr{position:absolute;left:-9999px} input[role=spinbutton]{width:50px}</style></head><body>
+<!-- Modeled on S&P Global's Workday "Application Questions 2 of 2": MM/DD/YYYY date widgets whose
+     group is labelled only by Workday's screen-reader text "current value is MM/DD/YYYY"; the question sits in a
+     label wrapped in a div (1st) or in rich text just above the widget (2nd). -->
+<h2>Application Questions 2 of 2</h2>
+<div data-automation-id="formField-grad">
+  <div class="css-lbl"><label id="gradL">What is your anticipated date of graduation? If you do not know the exact date, please select the first of the appropriate month.<abbr title="required">*</abbr></label></div>
+  <div class="css-in"><div data-automation-id="dateInputWrapper" role="group" aria-labelledby="gradA">
+    <span id="gradA" class="sr">current value is MM/DD/YYYY</span>
+    <div data-automation-id="dateSectionMonth"><input id="gm" data-automation-id="dateSectionMonth-input" role="spinbutton" aria-label="Month" aria-required="true"><div data-automation-id="dateSectionMonth-display" aria-hidden="true">MM</div></div>
+    <div data-automation-id="dateSectionDay"><input id="gd" data-automation-id="dateSectionDay-input" role="spinbutton" aria-label="Day" aria-required="true"><div data-automation-id="dateSectionDay-display" aria-hidden="true">DD</div></div>
+    <div data-automation-id="dateSectionYear"><input id="gy" data-automation-id="dateSectionYear-input" role="spinbutton" aria-label="Year" aria-required="true"><div data-automation-id="dateSectionYear-display" aria-hidden="true">YYYY</div></div>
+    <button type="button" aria-label="Calendar"></button>
+  </div></div>
+</div>
+<div>
+  <div data-automation-id="richText"><p>What is the anticipated date on which you will be available for full time employment? If you do not know the exact date, select the first of the appropriate month.<span>*</span></p></div>
+  <div data-automation-id="formField-ft"><div><div data-automation-id="dateInputWrapper" role="group" aria-labelledby="ftA">
+    <span id="ftA" class="sr">current value is MM/DD/YYYY</span>
+    <div data-automation-id="dateSectionMonth"><input id="fm" data-automation-id="dateSectionMonth-input" role="spinbutton" aria-label="Month"></div>
+    <div data-automation-id="dateSectionDay"><input id="fd" data-automation-id="dateSectionDay-input" role="spinbutton" aria-label="Day"></div>
+    <div data-automation-id="dateSectionYear"><input id="fy" data-automation-id="dateSectionYear-input" role="spinbutton" aria-label="Year"></div>
+    <button type="button" aria-label="Calendar"></button>
+  </div></div></div>
+</div>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+next.onclick = () => {
+  const v = (a, b, c) => [a, b, c].map((id) => document.getElementById(id).value).join("/");
+  const got = { grad: v("gm", "gd", "gy"), fulltime: v("fm", "fd", "fy") };
+  if (Object.values(got).some((s) => s.includes("//") || s.startsWith("/") || s.endsWith("/"))) { err.textContent = "Required."; return; }
+  sessionStorage.dates = JSON.stringify(got);
+  location.href = "step3.html";
+};
+</script>
+</body></html>

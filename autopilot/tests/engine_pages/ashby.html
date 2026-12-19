@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ashby-style test</title>
+<style>body{font:14px system-ui;max-width:640px;margin:20px auto} input,select{display:block;margin:8px 0;width:300px} [role=option]{padding:4px;border:1px solid #ccc;cursor:pointer}</style>
+<h3>Placeholder-only and autocomplete fields</h3>
+<input id="a-email" placeholder="Email address" autocomplete="email">
+<input id="a-phone" placeholder="Phone" autocomplete="tel">
+<input id="a-zip" aria-label="ZIP" autocomplete="postal-code" aria-required="true">
+<input id="a-city" placeholder="City" autocomplete="address-level2">
+
+<h3>Typeahead (options appear only after typing)</h3>
+<label for="a-school">School</label>
+<input id="a-school" role="combobox" aria-controls="a-list" aria-autocomplete="list" aria-expanded="false">
+<div id="a-list" role="listbox" hidden></div>
+
+<h3>Inside a shadow root</h3>
+<div id="host"></div>
+<script>
+  const schools = ["Northfield University-New Westport", "Northfield University-Eastport", "Northfield University-Newark", "Rowan University"];
+  const inp = document.getElementById("a-school"), list = document.getElementById("a-list");
+  inp.addEventListener("input", () => {
+    const q = inp.value.toLowerCase(); list.innerHTML = "";
+    const hits = schools.filter((s) => s.toLowerCase().includes(q.slice(0, 8)));
+    for (const s of hits) { const o = document.createElement("div"); o.setAttribute("role", "option"); o.textContent = s; o.onclick = () => { inp.value = s; list.hidden = true; }; list.appendChild(o); }
+    list.hidden = !hits.length;
+  });
+  const sr = document.getElementById("host").attachShadow({ mode: "open" });
+  sr.innerHTML = `<label for="s-fn">First name</label><input id="s-fn" style="display:block">
+    <label for="s-g">Gender</label><select id="s-g"><option value="">Select</option><option>Female</option><option>Male</option></select>
+    <fieldset><legend>Do you require visa sponsorship?</legend><label><input type="radio" name="sv" value="Yes"> Yes</label><label><input type="radio" name="sv" value="No"> No</label></fieldset>`;
+</script>

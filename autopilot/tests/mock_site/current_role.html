@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Finance Intern</title></head><body>
+<!-- A plain form whose resume reader filled an ended job into the "current" boxes -->
+<h1>Finance Intern</h1><form onsubmit="localStorage.submitted = 1; return false">
+<p><label for="fn">First name</label><input id="fn"></p><p><label for="ln">Last name</label><input id="ln"></p>
+<p><label for="cc">Current employer</label><input id="cc" value="Harbor Analytics"></p>
+<p><label for="ct">Current title</label><input id="ct" value="Operations Consulting Intern"></p>
+<button type="submit">Submit application</button></form>
+<script>if (location.search.includes("short")) document.getElementById("cc").value = "Northfield Consulting";</script>
+</body></html>

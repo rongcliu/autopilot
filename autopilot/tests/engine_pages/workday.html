@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Workday-style test</title>
+<style>body{font:14px system-ui;max-width:640px;margin:20px auto} [role=option]{padding:4px;border:1px solid #ccc;cursor:pointer} .fld{margin:10px 0}</style>
+<h3>My Information</h3>
+<div class="fld" data-automation-id="formField-legalNameSection_firstName"><label for="w1">Legal First Name<span>*</span></label><input id="w1" data-automation-id="legalNameSection_firstName"></div>
+<div class="fld" data-automation-id="formField-legalNameSection_lastName"><label for="w2">Legal Last Name<span>*</span></label><input id="w2" data-automation-id="legalNameSection_lastName"></div>
+<div class="fld"><label for="w3">Address Line 1<span>*</span></label><input id="w3" data-automation-id="addressSection_addressLine1"></div>
+<div class="fld"><label for="w4">City<span>*</span></label><input id="w4" data-automation-id="addressSection_city"></div>
+<div class="fld"><label for="w5">Postal Code<span>*</span></label><input id="w5" data-automation-id="addressSection_postalCode"></div>
+<div class="fld"><label id="lblCountry">Country<span>*</span></label>
+  <button type="button" id="b-country" aria-haspopup="listbox" aria-labelledby="lblCountry" aria-label="Country Select Required" aria-controls="l-country">Select One</button>
+  <ul id="l-country" role="listbox" hidden><li role="option" data-automation-id="promptOption">Canada</li><li role="option" data-automation-id="promptOption">United States of America</li></ul></div>
+<div class="fld"><label id="lblState">State<span>*</span></label>
+  <button type="button" id="b-state" aria-haspopup="listbox" aria-label="State Select Required" aria-controls="l-state">Select One</button>
+  <ul id="l-state" role="listbox" hidden><li role="option">New Jersey</li><li role="option">New York</li><li role="option">Pennsylvania</li></ul></div>
+<div class="fld"><label id="lblType">Phone Device Type<span>*</span></label>
+  <button type="button" id="b-type" aria-haspopup="listbox" aria-label="Phone Device Type Select Required" aria-controls="l-type">Select One</button>
+  <ul id="l-type" role="listbox" hidden><li role="option">Home</li><li role="option">Mobile</li></ul></div>
+<div class="fld"><label for="w6">Phone Number<span>*</span></label><input id="w6" data-automation-id="phone-number"></div>
+<div class="fld"><label for="w-ext">Phone Extension</label><input id="w-ext" data-automation-id="phone-extension"></div>
+<div class="fld"><label for="w-required-ext">Dial-in suffix<span>*</span></label><input id="w-required-ext" data-automation-id="phoneSectionExtensionInput" required></div>
+
+<h3>Application Questions</h3>
+<div class="fld"><label id="lblAuth">Are you legally authorized to work in the United States?<span>*</span></label>
+  <button type="button" id="b-auth" aria-haspopup="listbox" aria-label="Are you legally authorized to work in the United States? Select Required" aria-controls="l-auth">Select One</button>
+  <ul id="l-auth" role="listbox" hidden><li role="option">Yes</li><li role="option">No</li></ul></div>
+<div class="fld"><label for="w7">Why are you interested in this role?<span>*</span></label><textarea id="w7"></textarea></div>
+
+<h3>Work Experience</h3>
+<div id="we-1" class="fld" data-automation-id="workExperience-1">
+  <label for="we1t">Job Title<span>*</span></label><input id="we1t">
+  <label for="we1c">Company<span>*</span></label><input id="we1c">
+  <label for="we1l">Location</label><input id="we1l">
+  <label for="we1d">Role Description</label><textarea id="we1d"></textarea>
+</div>
+<div id="we-2" class="fld" data-automation-id="workExperience-2">
+  <label for="we2t">Job Title<span>*</span></label><input id="we2t">
+  <label for="we2c">Company<span>*</span></label><input id="we2c">
+  <label for="we2l">Location</label><input id="we2l">
+  <label for="we2d">Role Description</label><textarea id="we2d"></textarea>
+</div>
+<script>
+  for (const b of document.querySelectorAll("button[aria-haspopup=listbox]")) {
+    const list = document.getElementById(b.getAttribute("aria-controls"));
+    b.addEventListener("click", () => { list.hidden = false; });
+    list.addEventListener("click", (e) => { if (e.target.getAttribute("role") === "option") { b.textContent = e.target.textContent; list.hidden = true; } });
+  }
+</script>

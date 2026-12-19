@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lever-style test</title>
+<style>body{font:14px system-ui;max-width:640px;margin:20px auto} label{display:block;margin:10px 0}</style>
+<form>
+  <label><div class="application-label">Full name<span class="required">✱</span></div><input name="name" type="text"></label>
+  <label><div class="application-label">Email<span class="required">✱</span></div><input name="email" type="text"></label>
+  <label><div class="application-label">Phone</div><input name="phone" type="text"></label>
+  <label><div class="application-label">Current company</div><input name="org" type="text"></label>
+  <label><div class="application-label">LinkedIn URL</div><input name="urls[LinkedIn]" type="text"></label>
+  <label><div class="application-label">GitHub URL</div><input name="urls[GitHub]" type="text"></label>
+  <label><div class="application-label">Are you legally authorized to work in the U.S.?<span class="required">✱</span></div>
+    <ul><li><label><input type="radio" name="cards[1][f0]" value="Yes"><span>Yes</span></label></li><li><label><input type="radio" name="cards[1][f0]" value="No"><span>No</span></label></li></ul></label>
+  <label><div class="application-label">Will you require visa sponsorship?<span class="required">✱</span></div>
+    <ul><li><label><input type="radio" name="cards[2][f0]" value="Yes"><span>Yes</span></label></li><li><label><input type="radio" name="cards[2][f0]" value="No"><span>No</span></label></li></ul></label>
+  <label><div class="application-label">Gender</div>
+    <select name="eeo[gender]"><option value="">Select ...</option><option>Male</option><option>Female</option><option>Decline to self-identify</option></select></label>
+  <label><div class="application-label">Race</div>
+    <select name="eeo[race]"><option value="">Select ...</option><option>Asian (Not Hispanic or Latino)</option><option>White</option><option>Decline to self-identify</option></select></label>
+  <label><input type="checkbox" name="consent"> I consent to the storage of my data.</label>
+  <button type="button" id="next">Submit application</button>
+</form>
+<script>window.__nextClicked=false;document.getElementById("next").addEventListener("click",()=>{window.__nextClicked=true});</script>

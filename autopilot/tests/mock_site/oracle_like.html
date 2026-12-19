@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle style</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1><h2>Education and documents</h2>
+<!-- Oracle-style parts: a school list that only takes real clicks, and a resume box with no file input until
+     "Upload Resume" is clicked. -->
+<label for="addr">Address Line 1 *</label>
+<input id="addr" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrs" required autocomplete="off">
+<ul id="addrs" role="listbox" hidden></ul>
+<label for="city">City *</label><input id="city" required>
+<label for="school">What is the name of the school where you are currently enrolled? *</label>
+<input id="school" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="schools" required autocomplete="off">
+<ul id="schools" role="listbox" hidden></ul>
+<h3>Supporting Documents and URLs</h3>
+<p>***Please upload your resume to assist with your consideration for a position.</p>
+<div class="drop"><p>Drop Resume Here *</p><p>or</p><button type="button" id="up">Upload Resume</button></div>
+<div class="drop"><p>Drop Cover Letter Here</p><p>or</p><button type="button" id="upcl">Upload Cover Letter</button></div>
+<ul id="files"></ul>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const SCHOOLS = ["Northfield University-Eastport", "Northfield University-Newark", "Princeton University"];
+let chosen = "";
+const list = document.getElementById("schools");
+function show() {
+  const q = school.value.toLowerCase();
+  list.innerHTML = "";
+  SCHOOLS.filter((s) => !q || s.toLowerCase().includes(q)).forEach((s) => {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = s;
+    li.addEventListener("click", (e) => {
+      if (!e.isTrusted) return;            // like Oracle's list: made-up clicks do nothing
+      chosen = s; school.value = s; list.hidden = true; school.setAttribute("aria-expanded", "false");
+    });
+    list.appendChild(li);
+  });
+  list.hidden = false; school.setAttribute("aria-expanded", "true");
+}
+school.addEventListener("focus", show);
+school.addEventListener("click", show);
+school.addEventListener("input", () => { chosen = ""; show(); });
+school.addEventListener("blur", () => setTimeout(() => { if (!chosen) school.value = ""; list.hidden = true; }, 300));
+// Oracle's address lookup: suggests the typed street in other towns too (?home=<town> adds the right one).
+const home = new URLSearchParams(location.search).get("home");
+addr.addEventListener("input", () => {
+  const q = addr.value.trim();
+  addrs.innerHTML = "";
+  if (q.length < 3) { addrs.hidden = true; return; }
+  const towns = ["DAYTON, OHIO", "SPRINGFIELD, ILLINOIS"].concat(home ? [home.toUpperCase() + ", NJ"] : []);
+  towns.forEach((t) => {
+    const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = q.toUpperCase() + ", " + t;
+    li.addEventListener("click", () => { addr.value = q.toUpperCase(); city.value = t.split(",")[0]; addrs.hidden = true;
+      sessionStorage.addrPick = li.textContent; });
+    addrs.appendChild(li);
+  });
+  addrs.hidden = false; addr.setAttribute("aria-expanded", "true");
+});
+up.onclick = () => {
+  const f = document.createElement("input"); f.type = "file";
+  f.onchange = () => { sessionStorage.oracleResume = f.files[0].name;
+    const li = document.createElement("li"); li.textContent = f.files[0].name; files.appendChild(li); };
+  f.click();
+};
+next.onclick = () => {
+  if (!chosen || !sessionStorage.oracleResume) { err.textContent = "Please answer all required questions."; return; }
+  sessionStorage.oracleSchool = chosen;
+  sessionStorage.oracleAddr = addr.value; sessionStorage.oracleCity = city.value;
+  location.href = "step3.html";
+};
+</script>
+</body></html>

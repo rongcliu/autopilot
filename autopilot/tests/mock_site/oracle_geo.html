@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle style address</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1><h2>Contact information</h2>
+<!-- Oracle-style address lists: City and ZIP offer only places in the chosen County, County already shows a wrong
+     county (Oracle remembers it from an earlier try), and a "ZIP Code Extension" text box sits under ZIP. -->
+<div id="form"></div>
+<label for="zipext">ZIP Code Extension</label><input id="zipext" maxlength="4">
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const PLACES = [["Fairview", "Greene", "07990"], ["Lakeside", "Greene", "07991"], ["Glen Ridge", "Essex", "07028"],
+                ["Newark", "Essex", "07102"], ["Bloomfield", "Essex", "07992"]];
+const val = { County: "Essex, NJ", State: "NJ", City: "", "ZIP Code": "" };
+const lists = {
+  City: () => PLACES.filter((p) => val.County.startsWith(p[1])).map((p) => `${p[0]}, ${p[1]}, NJ`),
+  State: () => ["NJ", "NY", "OH"],
+  "ZIP Code": () => PLACES.filter((p) => val.County.startsWith(p[1])).map((p) => `${p[2]}, ${p[0]}, ${p[1]}, NJ`),
+  County: () => ["Essex, NJ", "Greene, NJ", "Montgomery, OH"],
+};
+const shown = { City: (v) => v.split(",")[0], State: (v) => v, "ZIP Code": (v) => v.split(",")[0], County: (v) => v.split(",")[0] };
+for (const name of ["City", "State", "ZIP Code", "County"]) {
+  const id = name.replace(/\W/g, "").toLowerCase();
+  const lab = document.createElement("label"); lab.htmlFor = id; lab.textContent = name + " *";
+  const input = document.createElement("input"); input.id = id; input.required = true; input.autocomplete = "off";
+  input.name = { City: "town", State: "region2", "ZIP Code": "postalCode", County: "region1" }[name];   // Oracle's names
+  input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false");
+  input.setAttribute("aria-controls", id + "-list");
+  input.value = val[name] ? shown[name](val[name]) : "";
+  const ul = document.createElement("ul"); ul.id = id + "-list"; ul.setAttribute("role", "listbox"); ul.hidden = true;
+  const open = () => {
+    const q = input.value.toLowerCase();
+    ul.innerHTML = "";
+    lists[name]().filter((o) => !q || o.toLowerCase().includes(q) || (val[name] && shown[name](val[name]).toLowerCase() === q)).forEach((o) => {
+      const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = o;
+      li.addEventListener("click", () => { val[name] = o; input.value = shown[name](o); ul.hidden = true; input.setAttribute("aria-expanded", "false");
+        if (name === "County") { val.City = ""; val["ZIP Code"] = ""; city.value = ""; zipcode.value = ""; } });
+      ul.appendChild(li);
+    });
+    ul.hidden = false; input.setAttribute("aria-expanded", "true");
+  };
+  input.addEventListener("focus", open); input.addEventListener("click", open); input.addEventListener("input", open);
+  input.addEventListener("blur", () => setTimeout(() => { ul.hidden = true; input.setAttribute("aria-expanded", "false");
+    input.value = val[name] ? shown[name](val[name]) : ""; }, 300));
+  form.append(lab, input, ul);
+}
+next.onclick = () => {
+  if (!val.City || !val["ZIP Code"]) { err.textContent = "The City field is required."; return; }
+  sessionStorage.geo = JSON.stringify({ ...val, ext: zipext.value });
+  location.href = "step3.html";
+};
+</script>
+</body></html>

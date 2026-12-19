@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Finance Intern - Acme Analytics</title><link rel="stylesheet" href="style.css"></head><body>
+<!-- Opened straight on the form (Greenhouse style): the posting sits above it. The runner keeps that text for Claude and the pay rule. -->
+<h1>Finance Intern</h1>
+<h2>Responsibilities</h2><p>Build weekly cash reports for the treasury team.</p>
+<h2>Qualifications</h2><p>Finance student. Pay: $24 - $27 per hour.</p>
+<form onsubmit="return false">
+<label>First name <input id="fn" name="first_name" required></label>
+<label>Last name <input id="ln" name="last_name" required></label>
+<label>Email <input id="em" name="email" type="email" required></label>
+<button type="submit" id="submit">Submit application</button></form>
+<script>submit.onclick = () => { localStorage.submitted = '1'; };</script>
+</body></html>

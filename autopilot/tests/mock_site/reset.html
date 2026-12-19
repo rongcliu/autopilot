@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reset password - Acme Analytics</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Choose a new password</h1>
+<label for="pw">New password</label><input type="password" id="pw">
+<label for="pw2">Confirm new password</label><input type="password" id="pw2">
+<div id="err" class="err" role="alert"></div>
+<button type="button" id="go">Reset password</button>
+<script>
+go.onclick = () => {
+  const a = JSON.parse(localStorage.acct || 'null');
+  if (!localStorage.resetRequested || !a) { err.textContent = 'This reset link is not valid.'; return; }
+  if (!pw.value || pw.value !== pw2.value) { err.textContent = 'The passwords do not match.'; return; }
+  if (pw.value === a.p) { err.textContent = 'Choose a password you have not used before.'; return; }
+  localStorage.acct = JSON.stringify({ e: a.e, p: pw.value });
+  delete localStorage.resetRequested;
+  pw.value = pw2.value = '';
+  err.textContent = 'Password has been reset';
+};
+</script></body></html>

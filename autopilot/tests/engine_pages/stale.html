@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stale values from an earlier fill</title>
+<!-- Regression page (iHeartMedia Workday, 2026-12-02): a re-run kept wrong values an earlier buggy fill left behind:
+     Middle Name "Rivera", School "Rivera", an old shortened role description, an old job title, and skill chips that are
+     not Alex's (U-SQL, API Automation, Tableau Prep). A re-run must put the profile values back. A job that is not in
+     the profile and a free-text answer must stay as they are. -->
+<style>body{font:14px system-ui;max-width:700px;margin:20px auto} label{display:block;margin-top:6px} .entry{border:1px solid #ccc;padding:8px;margin:8px 0}</style>
+
+<label for="fn">First Name*</label><input id="fn" data-automation-id="legalNameSection_firstName" value="Alex">
+<label for="mn">Middle Name</label><input id="mn" name="legalName--middleName" value="Rivera">
+<label for="ln">Last Name*</label><input id="ln" data-automation-id="legalNameSection_lastName" value="Rivera">
+<label for="em">Email*</label><input id="em" value="you@example.com">
+<label for="ph">Phone Number*</label><input id="ph" value="(555) 555-0123">
+
+<div id="work-section">
+  <h3>Work Experience</h3>
+  <div id="work-list"></div>
+</div>
+
+<h3>Education</h3>
+<label for="school">School or University*</label><input id="school" name="schoolName" value="Rivera" required>
+
+<div role="group" aria-labelledby="skills-heading">
+  <h4 id="skills-heading">Skills</h4>
+  <div data-automation-id="formField-skills">
+    <label for="skills">Type to Add Skills</label>
+    <div data-automation-id="multiSelectContainer">
+      <ul data-automation-id="selectedItemList" role="listbox"></ul>
+      <div data-automation-id="multiselectInputContainer"><input type="text" id="skills"></div>
+    </div>
+  </div>
+</div>
+
+<label for="why">Why do you want to work here?</label><textarea id="why">Because I like radio.</textarea>
+<button type="button" id="next">Submit Application</button>
+
+<script>
+  const OLD_DESC = "- Built a forecasting model that ranks products by expected profit, piloted across 7+ sessions\n- Wrote a SQL query that flags weeks when sales are building or cooling, then tested it on later weeks";
+  let n = 0;
+  function addEntry(pre) {
+    const i = ++n, d = document.createElement("div"); d.className = "entry";
+    d.innerHTML = `<label for="jt${i}">Job Title*</label><input id="jt${i}" required>
+      <label for="co${i}">Company*</label><input id="co${i}" required>
+      <label for="ds${i}">Role Description</label><textarea id="ds${i}"></textarea>`;
+    document.getElementById("work-list").appendChild(d);
+    d.querySelector("#jt" + i).value = pre.title; d.querySelector("#co" + i).value = pre.company; d.querySelector("#ds" + i).value = pre.desc;
+  }
+  addEntry({ title: "Consulting Analyst", company: "Northfield Consulting Society", desc: "- Old Northfield text" });
+  addEntry({ title: "Operations Consulting Intern", company: "Harbor Analytics", desc: OLD_DESC });
+  addEntry({ title: "Cashier", company: "Acme Grocery", desc: "- Not a profile job, keep me" });
+
+  // Workday-style multiselect: chips with a Remove (DELETE_charm) button, Enter on an exact name adds a chip.
+  const list = document.querySelector("[data-automation-id=selectedItemList]"), input = document.getElementById("skills");
+  window.removedChips = [];
+  function addChip(text) {
+    const item = document.createElement("li");
+    item.setAttribute("data-automation-id", "menuItem");
+    item.innerHTML = `<div data-automation-id="selectedItem" role="option" aria-selected="true">
+      <p data-automation-id="promptOption"></p><button type="button" data-automation-id="DELETE_charm" aria-label="Remove"></button></div>`;
+    item.querySelector("p").textContent = text;
+    item.querySelector("button").addEventListener("click", () => setTimeout(() => { window.removedChips.push(text); item.remove(); }, 20));
+    list.append(item);
+  }
+  for (const s of ["Microsoft Excel", "U-SQL", "API Automation", "Tableau Prep"]) addChip(s);
+  const choices = ["Microsoft Excel", "Power BI", "SQL", "Tableau", "AI Automation"];
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.keyCode !== 13) return;
+    const choice = choices.find((text) => text.toLowerCase() === input.value.toLowerCase());
+    if (choice) setTimeout(() => { addChip(choice); input.value = ""; }, 35);
+  });
+  window.__nextClicked = false;
+  document.getElementById("next").addEventListener("click", () => { window.__nextClicked = true; });
+</script>

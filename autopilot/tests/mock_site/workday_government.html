@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application Questions</title><link rel="stylesheet" href="style.css"></head><body>
+<!-- Modeled on Maersk's Workday "Application Questions" (Executive Strategy Intern, 2026-12-14): two required list buttons
+     ("Select One", options Yes / No) whose questions run long, with the definition in brackets. The app stopped on both
+     with "no option matched. Options were Yes / No". The script stands in for Workday's list button (as in workday_adapter.html). -->
+<h2>Application Questions</h2>
+<div data-automation-id="formField-gov1"><label for="gov1"><span>Are you currently employed or have been employed within the last 3 years by a government or a government-owned entity? (A government-owned entity is a business enterprise where the government has significant control through full, majority, or significant minority ownership.)<abbr title="required">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" id="gov1" name="gov1" aria-required="true" value="" data-options="Yes|No">Select One</button></div></div>
+<div data-automation-id="formField-gov2"><label for="gov2"><span>Is any of your immediate family currently employed or have been employed within the last 3 years by a government or government-owned entity? (For the purpose of this declaration, immediate family includes spouse, domestic partner, children, parents and siblings.)<abbr title="required">*</abbr></span></label>
+<div><button aria-haspopup="listbox" type="button" id="gov2" name="gov2" aria-required="true" value="" data-options="Yes|No">Select One</button></div></div>
+<button type="button" id="next">Save and Continue</button>
+<script>
+document.querySelectorAll("button[aria-haspopup=listbox]").forEach((b) => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".pop").forEach((p) => p.remove());
+    const ul = document.createElement("ul"); ul.setAttribute("role", "listbox"); ul.className = "pop";
+    for (const t of b.dataset.options.split("|")) {
+      const li = document.createElement("li"); li.setAttribute("role", "option"); li.setAttribute("data-automation-label", t); li.innerHTML = "<div>" + t + "</div>";
+      li.onclick = () => { b.textContent = t; b.value = t; ul.remove(); };
+      ul.appendChild(li);
+    }
+    document.body.appendChild(ul);
+  });
+});
+next.onclick = () => { sessionStorage.gov = JSON.stringify([gov1.textContent, gov2.textContent]); location.href = "step3.html"; };
+</script>
+</body></html>

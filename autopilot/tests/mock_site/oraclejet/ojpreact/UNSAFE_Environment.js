@@ -1,0 +1,2 @@
+define(['exports', './LayerHost-e2b7575a', './EnvironmentProvider-dde0c3f2', 'preact', './index-1fc282da', 'preact/jsx-runtime', 'preact/compat', './UNSAFE_Layer/themes/LayerHostStyles.css', 'css!./LayerHostStyles.styles.css', 'preact/hooks', './LayerManager-fe4843d0'], (function(e,r,t,n,o,i,s,a,d,v,c){"use strict";e.EnvironmentContext=r.EnvironmentContext,e.EnvironmentProvider=t.EnvironmentProvider,e.RootEnvironmentProvider=t.RootEnvironmentProvider,Object.defineProperty(e,"__esModule",{value:!0})}));
+//# sourceMappingURL=UNSAFE_Environment.js.map

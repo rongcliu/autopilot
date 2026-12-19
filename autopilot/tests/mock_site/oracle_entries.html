@@ -1,0 +1,58 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application - Oracle style experience</title><link rel="stylesheet" href="style.css"></head><body>
+<h1>Finance Intern - Acme Analytics</h1>
+<!-- Its Add buttons hold hidden icon text, so their written text differs from what they show.
+     Oracle-style Experience and Education: an ADD button opens a small form, saved with its own SAVE button. -->
+<label for="school">What is the name of the school where you are currently enrolled? *</label><input id="school" required>
+<section id="exp"><h3>Experience</h3><p>Please provide details about your work experience.</p><ul id="explist"></ul>
+  <div id="expform"></div><button type="button" id="addexp" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Experience</button></section>
+<section id="edu"><h3>Education</h3><p>Please provide details about your education.</p><ul id="edulist"></ul>
+  <div id="eduform"></div><button type="button" id="addedu" style="text-transform:uppercase"><span class="icon" style="display:none">add_circle</span>Add Education</button></section>
+<p id="err" role="alert"></p>
+<button type="button" id="next">Next</button>
+<script>
+const saved = { exp: [], edu: [] };
+function field(form, label, html) {
+  const id = "f" + Math.random().toString(36).slice(2, 8);
+  const l = document.createElement("label"); l.htmlFor = id; l.textContent = label;
+  const box = document.createElement("div"); box.innerHTML = html.replace("ID", id);
+  form.append(l, box); return () => document.getElementById(id);
+}
+addexp.onclick = () => {
+  const f = expform; f.innerHTML = "";
+  const g = { employer: field(f, "Employer Name *", '<input id="ID">'), title: field(f, "Job Title *", '<input id="ID">'),
+    start: field(f, "Start Date *", '<input id="ID" placeholder="MM/YYYY">'), end: field(f, "End Date", '<input id="ID" placeholder="MM/YYYY">'),
+    current: field(f, "I currently work here", '<input type="checkbox" id="ID">'), resp: field(f, "Responsibilities", '<textarea id="ID"></textarea>'),
+    city: field(f, "City", '<input id="ID">'), state: field(f, "State", '<select id="ID"><option></option><option>NJ</option><option>NY</option></select>') };
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "SAVE";
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "CANCEL"; cancel.onclick = () => f.innerHTML = "";
+  save.onclick = () => {
+    const v = Object.fromEntries(Object.entries(g).map(([k, el]) => [k, el().type === "checkbox" ? el().checked : el().value]));
+    if (!v.employer || !v.title || !/^\d\d\/\d{4}$/.test(v.start) || (!v.current && !v.end)) { err.textContent = "Fill in the required fields."; return; }
+    saved.exp.push(v); const li = document.createElement("li"); li.textContent = v.title + " - " + v.employer; explist.appendChild(li);
+    f.innerHTML = ""; err.textContent = "";
+  };
+  f.append(save, cancel);
+};
+addedu.onclick = () => {
+  const f = eduform; f.innerHTML = "";
+  const g = { school: field(f, "School *", '<input id="ID" role="combobox" aria-autocomplete="list">'),
+    degree: field(f, "Degree *", '<select id="ID"><option></option><option>Associate\'s Degree</option><option>Bachelor\'s Degree</option><option>Master\'s Degree</option></select>'),
+    major: field(f, "Major", '<input id="ID">'), gpa: field(f, "GPA", '<input id="ID">'),
+    end: field(f, "End Date", '<input id="ID" placeholder="MM/YYYY">') };
+  const list = document.createElement("ul"); list.setAttribute("role", "listbox"); f.appendChild(list);
+  g.school().addEventListener("input", () => { list.innerHTML = "";
+    ["Northfield University-Eastport", "Northfield University-Newark"].filter((x) => x.toLowerCase().includes(g.school().value.toLowerCase()))
+      .forEach((x) => { const li = document.createElement("li"); li.setAttribute("role", "option"); li.textContent = x;
+        li.onclick = () => { g.school().value = x; list.innerHTML = ""; }; list.appendChild(li); }); });
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "SAVE";
+  save.onclick = () => {
+    const v = Object.fromEntries(Object.entries(g).map(([k, el]) => [k, el().value]));
+    if (!v.school || !v.degree) { err.textContent = "Fill in the required fields."; return; }
+    saved.edu.push(v); const li = document.createElement("li"); li.textContent = v.school + ", " + v.degree; edulist.appendChild(li);
+    f.innerHTML = "";
+  };
+  f.append(save);
+};
+next.onclick = () => { sessionStorage.entries = JSON.stringify(saved); location.href = "step3.html"; };
+</script>
+</body></html>
